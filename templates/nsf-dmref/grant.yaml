@@ -1,0 +1,89 @@
+# Everything the proposal says more than once lives here: edit it once, and
+# the description, summary, white paper, budget and letters all follow.
+# NSF 27-504, Designing Materials to Revolutionize and Engineer our Future
+# (DMREF): one deadline, February 1, 2027. No NSF letter of intent, but each
+# organization leads at most five DMREF proposals, so most hold an internal
+# competition first: whitepaper.typ, by its own (earlier) deadline.
+# Title: "DMREF: ...", or "Collaborative Research: DMREF: ..." (one per
+# organization, identical), "GOALI: DMREF: ...", "DMREF: NSF-DFG: ..." (or
+# NSF-BSF, NSF-DST); set prefix: to match.
+title: "DMREF: Materials whose properties are chosen before they are made"
+nofo: NSF 27-504
+years: 4
+style: american-chemical-society
+
+mechanism:
+  code: DMREF
+  name: Designing Materials to Revolutionize and Engineer our Future (NSF 27-504)
+  prefix: "DMREF:"
+  budget_rule: >-
+    $1,500,000 to $2,000,000 for four years. No cost sharing. Travel for one
+    PI or co-PI to the biennial PI meeting near Washington, D.C. (even
+    years). No NSF funds to federal or international partners.
+  cap: { award: 2000000 }
+  modular: false
+  months: { senior: 2 }   # NSF pays senior personnel at most 2 months a year, across all NSF awards
+
+limits: { description: 15 }   # pages, Results from Prior NSF Support (at most 5) within them
+
+# The internal competition for one of the organization's five lead slots.
+internal:
+  deadline: "[the institution's limited-submission deadline]"
+  portal: InfoReady       # where it is sent
+
+institution:
+  name: University of Central Florida
+  department: Department of Materials Science and Engineering
+  address: 4000 Central Florida Blvd, Orlando, FL 32816
+
+# The first is the PI. At least three U.S. senior/key personnel (two with a
+# funded international partner); each on only one DMREF proposal; a PI or
+# co-PI of an NSF 25-508 award may not be PI or co-PI. does: their part in
+# the loop, for the white paper and the Project Management Plan.
+# prior: the most closely related NSF award of the past five years, if any.
+investigators:
+  - name: Ada Lovelace
+    degrees: PhD
+    title: Associate Professor
+    role: PI
+    does: Theory and computation that predict what to make
+  - name: Charles Babbage
+    degrees: PhD
+    title: Professor
+    role: co-PI
+    does: Synthesis and processing
+    prior: { award: DMR-0000000, amount: "$450,000", period: 2022-2025, title: An earlier related project }
+  - name: Mary Somerville
+    degrees: PhD
+    title: Assistant Professor
+    role: co-PI
+    does: Characterization, data and the models that choose the next sample
+
+# Federal (AFRL, NIST, ONR, ARL, GVSC) or international (DFG, BSF, DST)
+# partners: unfunded by NSF, never senior/key personnel or on the cover sheet.
+partners: []
+#  - { name: Dr. Example Partner, organization: Air Force Research Laboratory, does: Device testing }
+
+# The Project Summary's last line: at most five; AFRL, NIST, ONR, ARL or GVSC
+# among them when a partnership with that agency is described.
+keywords: [materials design, closed-loop discovery, machine learning]
+
+program:
+  name: DMREF
+  contact: dmref@nsf.gov
+  # the three DMREF objectives, each shown linked to the work (main.typ)
+  objectives:
+    - Accelerate the materials discovery-to-deployment process
+    - Integrate modeling, computation, experiment and data in an iterative loop
+    - Harness materials data and its infrastructure, with data science
+
+aims:
+  - title: Predict which materials to make
+    summary: Theory and computation narrow the candidates to those worth making.
+  - title: Make and measure them in a closed loop
+    summary: Synthesis and characterization test each prediction and feed the model.
+  - title: Learn the design rule
+    summary: A model distilled from every result, failures included, chooses the next one.
+
+# Unfunded collaborators: each gets NSF's one-sentence letter (letters.typ).
+collaborators: []

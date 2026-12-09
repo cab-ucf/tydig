@@ -28,7 +28,10 @@ work, so keep each change small and focused.
   where the template has them `goali-letter.typ`, `subaward.typ`: one
   upload each. `concept.typ` (an EAGER's Concept Outline) and
   `onepager.typ` (a summary for the program director) are emailed before
-  submitting, not uploaded.
+  submitting, not uploaded; so is `whitepaper.typ` (DMREF's white paper for
+  the institution's limited-submission competition). DMREF also asks for
+  `keywords:` (the summary's last line), `partners:` and each person's
+  `does:` (the Project Management Plan's roles).
 - The Data Management and Sharing Plan is written in Research.gov's DMSP
   tool, not here.
 - `lib/nsf.typ`: PAPPG formatting; `lib/grant.typ`: the `section`, `letter`,
