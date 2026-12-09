@@ -16,9 +16,9 @@ const nih = async t => (await api(`/projects/${t}`, { method: 'POST', headers: {
   body: JSON.stringify({ template: t, brand: 'ucf' }) }), (await api(`/p/${t}/files`)).map(f => f.path))
 const made = []; for (const t of ['nih-r21', 'nih-r03', 'nih-r25-sepa', 'nsf-cmi-goali', 'nih-r35-esi', 'nih-r35-established',
   'nsf-eager', 'nsf-aidatasets-impact', 'nsf-aidatasets-planning', 'nsf-cmmi', 'nsf-cmi-research', 'whitepaper-heilmeier', 'whitepaper-dod',
-  'whitepaper-concept', 'arpah-1cure', 'arpah-ehi'])
+  'whitepaper-concept', 'arpah-1cure', 'arpah-ehi', 'nsf-dmref'])
   made.push(await nih(t))
-const [r21, r03, sepa, goali, esi, mira, eager, aid, plan, cmmi, cmi, heil, dod, concept, cure, ehi] = made
+const [r21, r03, sepa, goali, esi, mira, eager, aid, plan, cmmi, cmi, heil, dod, concept, cure, ehi, dmref] = made
 const { readFileSync: get } = await import('node:fs')
 check('templates are listed, report first, brands apart', (await api('/templates')).templates[0] === 'report' &&
   (await api('/templates')).brands.includes('ucf'))
@@ -39,6 +39,10 @@ check('an NSF CMI GOALI: PAPPG format, the GOALI letter, no NIH files',
   ['lib/nsf.typ', 'goali-letter.typ', 'subaward.typ', 'mentoring.typ'].every(f => goali.includes(f)) && !goali.includes('lib/nih.typ') &&
   /^title: "GOALI: /m.test(get('data/nsf-cmi-goali/grant.yaml', 'utf8')))
 const yml = t => get(`data/${t}/grant.yaml`, 'utf8')
+check('DMREF: the internal white paper first, keywords, a Project Management Plan, four years',
+  ['whitepaper.typ', 'lib/nsf.typ'].every(f => dmref.includes(f)) && /prefix: "DMREF:"/.test(yml('nsf-dmref')) &&
+  /years: 4/.test(yml('nsf-dmref')) && /= Project Management Plan/.test(get('data/nsf-dmref/main.typ', 'utf8')) &&
+  /Keywords:/.test(get('data/nsf-dmref/summary.typ', 'utf8')))
 check('NSF EAGER, AI Datasets, CMMI and CMI: each its solicitation\'s rules on the shared NSF layer',
   [eager, aid, cmmi, cmi].every(f => f.includes('lib/nsf.typ') && f.includes('package.yaml')) &&
   eager.includes('concept.typ') && /prefix: "EAGER:"/.test(yml('nsf-eager')) && /description: 8/.test(yml('nsf-eager')) &&
@@ -186,7 +190,7 @@ else {
   check('make full assembles the application, naming what is missing', out.includes('out/full.pdf') && /missing: Biographical Sketch/.test(full.output || ''))
   check('make budget writes the computed budget as Excel', out.includes('out/budget.xlsx') && /out\/budget\.xlsx/.test(xl.output || ''))
   for (const t of ['nih-r25-sepa', 'nsf-cmi-goali', 'nih-r35-esi', 'nih-r35-established', 'nsf-eager', 'nsf-aidatasets-impact',
-    'nsf-aidatasets-planning', 'nsf-cmmi', 'nsf-cmi-research', 'whitepaper-heilmeier', 'whitepaper-dod', 'whitepaper-concept', 'arpah-1cure', 'arpah-ehi']) {
+    'nsf-aidatasets-planning', 'nsf-cmmi', 'nsf-cmi-research', 'whitepaper-heilmeier', 'whitepaper-dod', 'whitepaper-concept', 'arpah-1cure', 'arpah-ehi', 'nsf-dmref']) {
     const r = await api(`/p/${t}/build/full`, { method: 'POST' })
     check(`${t}: every attachment builds and the whole application assembles`, r.ok && /out\/full\.pdf/.test(r.output) && !/error/i.test(r.output))
   }
