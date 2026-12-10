@@ -1,5 +1,5 @@
 # UCF's budget workbook (docs/budget-template.xlsx: its "PI 1 Name" sheet and
-# Travel tab; the Cumulative sheets point at sheets it no longer has), and
+# Travel tab; the Cumulative sheets add up PI 1, 2 and 3), and
 # where budget.yaml goes in it.
 #   make budget          budget.yaml into a copy, out/budget.xlsx; the
 #                        workbook's own formulas compute the totals
@@ -72,8 +72,6 @@ inputs:
 derived:          # written from budget.yaml and grant.yaml, not read back
   PI 1 Name!B1: "{grant.investigators.0.name}"
   PI 1 Name!B3: "{grant.title}"
-  Cumulative Budget_!B1: "{grant.investigators.0.name}"
-  Cumulative Budget_!B3: "{grant.title}"
   PI 1 Name!A12: "PI: {personnel.0.name}"
   PI 1 Name!F12: '=ROUND(L12/12*{personnel.0.months.1}*(1+{rates.raise}),0)'
   PI 1 Name!G12: '=ROUND(L12/12*{personnel.0.months.2}*(1+{rates.raise})^2,0)'
