@@ -212,24 +212,68 @@ const what = fs => !fs.length ? 'no changes' : `<span title="${esc(fs.map(f => `
 const commit = c => `<div class="commit${c.message.startsWith('checkpoint') ? ' checkpoint' : ''}">` +
   `<code>${esc(c.hash)}</code><span>${esc(c.message)} ${badge(c.provenance)}</span>` +
   `<div class="who">${esc([c.author, ...c.coauthors].join(', '))} &middot; ${what(c.files)}</div>` +
-  `<time>${new Date(c.date).toLocaleString()}</time><button data-hash="${esc(c.hash)}">restore</button></div>`
+  `<time>${new Date(c.date).toLocaleString()}</time><span class="acts">${vs(c, c)}<button data-hash="${esc(c.hash)}">restore` +
+  '</button></span></div>'
+// what a commit, or a run of them, changed
+const vs = (old, now) => `<button data-a="${esc(old.parent)}" data-b="${esc(now.hash)}">diff</button>`
 // a run of autosaves, folded into one: who, what (each file's lines summed), when
 const folded = cs => {
   const by = [...new Set(cs.flatMap(c => [c.author, ...c.coauthors]))], fs = new Map()
   for (const f of cs.flatMap(c => c.files)) { const g = fs.get(f.path) ?? { path: f.path, add: 0, del: 0 }; g.add += f.add; g.del += f.del; fs.set(f.path, g) }
   const t = d => new Date(d).toLocaleString()
   return `<details class="autos"><summary><span>${cs.length} autosaves</span><div class="who">${esc(by.join(', '))} &middot; ` +
-    `${what([...fs.values()])}</div><time>${t(cs.at(-1).date)} &ndash; ${t(cs[0].date)}</time></summary>${cs.map(commit).join('')}</details>`
+    `${what([...fs.values()])}</div><time>${t(cs.at(-1).date)} &ndash; ${t(cs[0].date)}</time>${vs(cs.at(-1), cs[0])}</summary>${cs.map(commit).join('')}</details>`
 }
+let log = [], cmp = null // { a, b }: hashes, 'now', or '' (nothing)
 async function renderHistory(body) {
-  const log = await api(P('/history'))
+  log = await api(P('/history'))
   if (mode !== 'history') return // another pane was opened meanwhile
+  log.forEach((c, i) => c.parent = log[i + 1]?.hash ?? '')
+  if (cmp) return renderCmp(body)
   const runs = [] // the log, each run of autosaves one entry
   for (const c of log) c.message.startsWith('autosave') && runs.at(-1)?.[0].message.startsWith('autosave') ? runs.at(-1).push(c) : runs.push([c])
   body.innerHTML = runs.map(r => r.length > 1 ? folded(r) : commit(r[0])).join('') ||
     '<p class="empty">No commits yet. Edits are kept at once, and committed when editing pauses.</p>'
   body.querySelectorAll('[data-hash]').forEach(b => b.onclick = () => confirm(`Restore ${b.dataset.hash}? ` +
     'Applies live for everyone; restore a later commit to go back.') && post(P('/restore/' + b.dataset.hash)))
+  body.querySelectorAll('[data-b]').forEach(b => b.onclick = e => {
+    e.preventDefault(); cmp = { ...b.dataset }; renderCmp(body)
+  })
+}
+// any two versions side by side, a file at either restorable alone
+const at = new Map() // hash -> its texts, which never change
+const textsOf = v => v === 'now' ? snapshot() : !v ? {}
+  : at.get(v) ?? at.set(v, api(P('/at/' + v))).get(v)
+const put = (p, t) => t == null ? files.delete(p)
+  : files.has(p) ? setText(files.get(p), t) : files.set(p, new Y.Text(t))
+async function renderCmp(body) {
+  const { a, b } = cmp, [A, B] = await Promise.all([a, b].map(textsOf))
+  if (mode !== 'history' || cmp?.a !== a || cmp?.b !== b) return
+  const name = v => v || 'nothing', ps = [...new Set([...Object.keys(A), ...Object.keys(B)])]
+  const pick = (k, v) => `<select data-k="${k}">${[['now', 'now'], ...log.map(c => [c.hash,
+    `${c.hash} ${c.message}`]), ['', 'nothing']].map(([h, t]) =>
+    `<option value="${esc(h)}"${h === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`
+  const bar = el('div', { className: 'cmp', innerHTML: '<button title="back">&larr;</button>' +
+    `${pick('a', a)}<button title="swap">&rlarr;</button>${pick('b', b)}` })
+  const [back, swap] = bar.querySelectorAll('button'), go = c => { cmp = c; renderCmp(body) }
+  back.onclick = () => { cmp = null; redraw('history') }
+  swap.onclick = () => go({ a: b, b: a })
+  bar.querySelectorAll('select').forEach(s => s.onchange = () => go({ ...cmp, [s.dataset.k]: s.value }))
+  const file = p => { const r = rows(A[p] ?? '', B[p] ?? ''), n = k => r.filter(x => x[2] && x[k] != null).length
+    const e = el('div', { className: 'review-file', innerHTML: `<div class="review-file-head"><b>${esc(p)}</b>` +
+      `<span><ins>+${n(1)}</ins> <del>&minus;${n(0)}</del>${[[a, A], [b, B]].filter(([v]) => v !== 'now')
+        .map(([v, T]) => `<button data-v="${esc(v)}">${T[p] == null ? 'delete' : 'restore ' + esc(v)}</button>`)
+        .join('')}</span></div><div class="review-diff">${sbs(r, 3, name(a), name(b))}</div>` +
+      `<details><summary>whole file</summary><div class="review-diff">${sbs(r, null, name(a), name(b))}</div></details>` })
+    e.querySelectorAll('[data-v]').forEach(x => x.onclick = () => {
+      const t = (x.dataset.v === a ? A : B)[p]
+      if (!confirm(`${x.textContent} ${p}? Applies live for everyone.`)) return
+      put(p, t); toast(`${esc(p)} ${t == null ? 'deleted' : 'restored'}`, true)
+      if (b === 'now') renderCmp(body)
+    })
+    return e }
+  body.replaceChildren(bar, ...ps.sort().filter(p => A[p] !== B[p]).map(file))
+  if (body.children.length < 2) body.append(el('p', { className: 'empty', textContent: 'No differences.' }))
 }
 
 // ---- build ----
@@ -400,8 +444,8 @@ const row = ([o, n, ch, i, j]) => { // the words that changed, marked within the
   return half(o, i, 'added', 'removed', 'del') + half(n, j, 'removed', 'added', 'ins')
 }
 // the changes, k lines around each (all of it without k)
-const sbs = (r, k) => { let last = -1
-  return '<div class="sbs"><div class="dh">yours, offline</div><div class="dh">now</div>' + r.map((x, i) => {
+const sbs = (r, k, a = 'yours, offline', b = 'now') => { let last = -1
+  return `<div class="sbs"><div class="dh">${esc(a)}</div><div class="dh">${esc(b)}</div>` + r.map((x, i) => {
     if (k != null && !r.slice(Math.max(0, i - k), i + k + 1).some(y => y[2])) return ''
     const s = i > last + 1 ? '<div class="dsep">\u22EF</div>' : ''; last = i
     return s + row(x)

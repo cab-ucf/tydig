@@ -128,6 +128,9 @@ await sleep(1200)
 check('restore resurrected deleted file on both clients',
   fA.get('summary.typ')?.toString().startsWith('// edited by A') && fB.has('summary.typ'))
 check('restore rolled back edit', !fB.get('main.typ').toString().includes('GARBAGE'))
+const was = await api(`/p/demo/at/${cp.hash}`)
+check('a version, every text file of it, to compare by', was['summary.typ'].startsWith('// edited by A') &&
+  !('blob.bin' in was) && (await me.res('/p/demo/at/HEAD~1')).status === 404)
 const c2 = A.getMap('comments').get('c2')
 check('restore keeps comments anchored outside the change', fA.get('main.typ').toString().slice(abs(c2.anchor), abs(c2.head)) === 'Pre-registration')
 check('CRDT path cannot write .git/config', !execSync('cat data/demo/.git/config').toString().includes('fsmonitor'))
