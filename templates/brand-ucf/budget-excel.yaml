@@ -1,23 +1,109 @@
-# UCF's budget workbook, and where budget.yaml's inputs sit in it. Put the
-# workbook at docs/budget-template.xlsx (in templates/brand-ucf/ for
-# every new UCF project), then map its input cells below.
-#   make budget          writes budget.yaml's inputs into a copy, out/budget.xlsx;
-#                        the workbook's own formulas compute the totals
-#   make budget-import   reads a filled-in one (docs/budget-filled.xlsx) back
-#                        into budget.yaml, and says where its totals and
-#                        tydig's disagree
-# A path names a budget.yaml input: rates.fa, personnel.0.salary,
-# personnel.Ada Lovelace.months.1, other.Supplies.cost.0 (a list entry by its
-# index, or by its name or item).
+# UCF's budget workbook (docs/budget-template.xlsx: its "PI 1 Name" sheet and
+# Travel tab; the Cumulative sheets point at sheets it no longer has), and
+# where budget.yaml goes in it.
+#   make budget          budget.yaml into a copy, out/budget.xlsx; the
+#                        workbook's own formulas compute the totals
+#   make budget-import   a filled-in one (docs/budget-filled.xlsx) back into
+#                        budget.yaml, saying where its totals and tydig's disagree
+# Rows by role: the first person is the PI; then role: co-pi (in order), and
+# postdoc, grad, undergrad, ops (or a name that starts so). Its lines by
+# category: tuition is an `other` cost with fa: false, as UCF leaves it out of
+# the F&A base (so do equipment and participant costs: give them fa: false).
+# A path: rates.fa, personnel.0.salary, other.Supplies.cost.0 (a list entry
+# by index, name or item), or by selector: key=v, key!=v, key^=v (starts
+# with), key*=v (contains); & all, | any; #n the nth. Entries a path names
+# add up, and are then not read back. A cell's factor: UCF budgets faculty
+# by 9-month salaries, tydig by 12; other personnel by FTE, tydig by months.
 template: docs/budget-template.xlsx
-inputs: {}
-#  rates.fringe: Rates!C4
-#  rates.fa: Rates!C5
-#  personnel.0.name: Personnel!B8
-#  personnel.0.salary: Personnel!C8
-#  personnel.0.months.0: Personnel!D8
-#  personnel.0.months.1: Personnel!E8
-#  other.Supplies.cost.0: Other!C5
-check: {}         # what lib/budget.typ computes, and the cell that should agree
-#  direct.0: Summary!C30
-#  fa.0: Summary!C31
+inputs:
+  rates.fringe: PI 1 Name!D26
+  rates.fa: PI 1 Name!D61
+  personnel.0.salary: PI 1 Name!J12*0.75
+  personnel.0.months.0: PI 1 Name!D12
+  personnel.role=co-pi#1.salary: PI 1 Name!J13*0.75
+  personnel.role=co-pi#1.months.0: PI 1 Name!D13
+  personnel.role=co-pi#2.salary: PI 1 Name!J14*0.75
+  personnel.role=co-pi#2.months.0: PI 1 Name!D14
+  personnel.role=co-pi#3.salary: PI 1 Name!J15*0.75
+  personnel.role=co-pi#3.months.0: PI 1 Name!D15
+  personnel.role=co-pi#4.salary: PI 1 Name!J16*0.75
+  personnel.role=co-pi#4.months.0: PI 1 Name!D16
+  personnel.role=postdoc|name^=postdoc#1.salary: PI 1 Name!J19
+  personnel.role=postdoc|name^=postdoc#1.months.0: PI 1 Name!D19/12
+  personnel.role=postdoc|name^=postdoc#1.fringe: PI 1 Name!D27
+  personnel.role=grad|name^=graduate#1.salary: PI 1 Name!J20
+  personnel.role=grad|name^=graduate#1.months.0: PI 1 Name!D20/12
+  personnel.role=grad|name^=graduate#1.fringe: PI 1 Name!D28
+  personnel.role=undergrad|name^=undergraduate#1.salary: PI 1 Name!J21
+  personnel.role=undergrad|name^=undergraduate#1.months.0: PI 1 Name!D21/12
+  personnel.role=ops#1.salary: PI 1 Name!J22
+  personnel.role=ops#1.months.0: PI 1 Name!D22/12
+  personnel.role=ops#1.fringe: PI 1 Name!D29
+  other.category=equipment.cost.0: PI 1 Name!E34
+  other.category=equipment.cost.1: PI 1 Name!F34
+  other.category=equipment.cost.2: PI 1 Name!G34
+  other.category=travel.cost.0: PI 1 Name!E37
+  other.category=travel.cost.1: PI 1 Name!F37
+  other.category=travel.cost.2: PI 1 Name!G37
+  other.category=participant.cost.0: PI 1 Name!E43
+  other.category=participant.cost.1: PI 1 Name!F43
+  other.category=participant.cost.2: PI 1 Name!G43
+  other.category=materials.cost.0: PI 1 Name!E50
+  other.category=materials.cost.1: PI 1 Name!F50
+  other.category=materials.cost.2: PI 1 Name!G50
+  other.category=publication.cost.0: PI 1 Name!E51
+  other.category=publication.cost.1: PI 1 Name!F51
+  other.category=publication.cost.2: PI 1 Name!G51
+  other.category=consultant.cost.0: PI 1 Name!E52
+  other.category=consultant.cost.1: PI 1 Name!F52
+  other.category=consultant.cost.2: PI 1 Name!G52
+  other.category=computing.cost.0: PI 1 Name!E53
+  other.category=computing.cost.1: PI 1 Name!F53
+  other.category=computing.cost.2: PI 1 Name!G53
+  other.category=subaward.cost.0: PI 1 Name!E54
+  other.category=subaward.cost.1: PI 1 Name!F54
+  other.category=subaward.cost.2: PI 1 Name!G54
+  other.category=other&fa=false.cost.0: PI 1 Name!E56
+  other.category=other&fa=false.cost.1: PI 1 Name!F56
+  other.category=other&fa=false.cost.2: PI 1 Name!G56
+  other.category=other&fa!=false|category=dms|category=is.cost.0: PI 1 Name!E57
+  other.category=other&fa!=false|category=dms|category=is.cost.1: PI 1 Name!F57
+  other.category=other&fa!=false|category=dms|category=is.cost.2: PI 1 Name!G57
+derived:          # written from budget.yaml and grant.yaml, not read back
+  PI 1 Name!B1: "{grant.investigators.0.name}"
+  PI 1 Name!B3: "{grant.title}"
+  Cumulative Budget_!B1: "{grant.investigators.0.name}"
+  Cumulative Budget_!B3: "{grant.title}"
+  PI 1 Name!A12: "PI: {personnel.0.name}"
+  PI 1 Name!F12: '=ROUND(L12/12*{personnel.0.months.1}*(1+{rates.raise}),0)'
+  PI 1 Name!G12: '=ROUND(L12/12*{personnel.0.months.2}*(1+{rates.raise})^2,0)'
+  PI 1 Name!A13: "Co-PI: {personnel.role=co-pi#1.name}"
+  PI 1 Name!F13: '=ROUND(L13/12*{personnel.role=co-pi#1.months.1}*(1+{rates.raise}),0)'
+  PI 1 Name!G13: '=ROUND(L13/12*{personnel.role=co-pi#1.months.2}*(1+{rates.raise})^2,0)'
+  PI 1 Name!A14: "Co-PI: {personnel.role=co-pi#2.name}"
+  PI 1 Name!F14: '=ROUND(L14/12*{personnel.role=co-pi#2.months.1}*(1+{rates.raise}),0)'
+  PI 1 Name!G14: '=ROUND(L14/12*{personnel.role=co-pi#2.months.2}*(1+{rates.raise})^2,0)'
+  PI 1 Name!A15: "Co-PI: {personnel.role=co-pi#3.name}"
+  PI 1 Name!F15: '=ROUND(L15/12*{personnel.role=co-pi#3.months.1}*(1+{rates.raise}),0)'
+  PI 1 Name!G15: '=ROUND(L15/12*{personnel.role=co-pi#3.months.2}*(1+{rates.raise})^2,0)'
+  PI 1 Name!A16: "Co-PI: {personnel.role=co-pi#4.name}"
+  PI 1 Name!F16: '=ROUND(L16/12*{personnel.role=co-pi#4.months.1}*(1+{rates.raise}),0)'
+  PI 1 Name!G16: '=ROUND(L16/12*{personnel.role=co-pi#4.months.2}*(1+{rates.raise})^2,0)'
+  PI 1 Name!F19: '=ROUND(J19*{personnel.role=postdoc|name^=postdoc#1.months.1}/12*(1+{rates.raise}),0)'
+  PI 1 Name!G19: '=ROUND(J19*{personnel.role=postdoc|name^=postdoc#1.months.2}/12*(1+{rates.raise})^2,0)'
+  PI 1 Name!F20: '=ROUND(J20*{personnel.role=grad|name^=graduate#1.months.1}/12*(1+{rates.raise}),0)'
+  PI 1 Name!G20: '=ROUND(J20*{personnel.role=grad|name^=graduate#1.months.2}/12*(1+{rates.raise})^2,0)'
+  PI 1 Name!F21: '=ROUND(J21*{personnel.role=undergrad|name^=undergraduate#1.months.1}/12*(1+{rates.raise}),0)'
+  PI 1 Name!G21: '=ROUND(J21*{personnel.role=undergrad|name^=undergraduate#1.months.2}/12*(1+{rates.raise})^2,0)'
+  PI 1 Name!F22: '=ROUND(J22*{personnel.role=ops#1.months.1}/12*(1+{rates.raise}),0)'
+  PI 1 Name!G22: '=ROUND(J22*{personnel.role=ops#1.months.2}/12*(1+{rates.raise})^2,0)'
+check:            # what lib/budget.typ computes, and the cell that should agree
+  direct.0: PI 1 Name!E59
+  direct.1: PI 1 Name!F59
+  direct.2: PI 1 Name!G59
+  fa.0: PI 1 Name!E61
+  fa.1: PI 1 Name!F61
+  fa.2: PI 1 Name!G61
+  total.0: PI 1 Name!E62
+  total.1: PI 1 Name!F62
+  total.2: PI 1 Name!G62

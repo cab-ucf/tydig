@@ -192,6 +192,11 @@ else {
   const out = (await api('/p/nih-r21/files')).map(f => f.path)
   check('make full assembles the application, naming what is missing', out.includes('out/full.pdf') && /missing: Biographical Sketch/.test(full.output || ''))
   check('make budget writes the computed budget as Excel', out.includes('out/budget.xlsx') && /out\/budget\.xlsx/.test(xl.output || ''))
+  const ucf = JSON.parse(sh('python3', ['-c', 'import json, sys; from openpyxl import load_workbook as l; ' +
+    's = l(sys.argv[1])["PI 1 Name"]; print(json.dumps([s[c].value for c in sys.argv[2:]]))',
+    'data/nih-r21/out/budget.xlsx', 'A12', 'J12', 'D12', 'G12', 'D20', 'B3']).toString())
+  check("in UCF's own workbook: 9-month salaries, FTE, a year 3 only if the grant has one, its title", ucf[0] ===
+    'PI: Ada Lovelace' && ucf[1] === 90000 && ucf[2] === 2.4 && /\*0\*/.test(ucf[3]) && ucf[4] === 1 && /\w/.test(ucf[5]))
   for (const t of ['nih-r25-sepa', 'nsf-cmi-goali', 'nih-r35-esi', 'nih-r35-established', 'nsf-eager', 'nsf-aidatasets-impact',
     'nsf-aidatasets-planning', 'nsf-cmmi', 'nsf-cmi-research', 'whitepaper-heilmeier', 'whitepaper-dod', 'whitepaper-concept', 'arpah-1cure', 'arpah-ehi', 'fdh-bankcoley', 'fdh-fcif']) {
     const r = await api(`/p/${t}/build/full`, { method: 'POST' })
