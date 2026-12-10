@@ -1,9 +1,10 @@
 // Surprise, flatness and AI-likeness over the text, from a Perplexiscope
 // engine (the hub's, or one on this person's machine): each word tinted by how
 // much it surprised the model, or by how flat the model's guesses were before
-// it, each sentence underlined on the same scale; or each sentence tinted by
-// how rare its AI-likeness is among human writing, by MELD (an AI-text
-// detector) where the engine runs it, and its AI-isms underlined. Typst
+// it, each sentence underlined on the same scale; or AI-likeness: the AI-isms
+// (words and turns of phrase that tell AI text from human writing) underlined,
+// each sentence tinted and each paragraph barred by how rare its evidence is
+// among human writing. Typst
 // source is scored as the prose it typesets: the engine sees text, the editor
 // keeps where it came from.
 import { StateField, StateEffect, ChangeSet } from '@codemirror/state'
@@ -89,7 +90,7 @@ export function prose(src, typst = true) {
 export const MODES = {
   bits: ['surprise', 'how unexpected each word was to the model'],
   ent: ['flatness', 'how unsure the model was before each word: flat means many words could have come next'],
-  ai: ['AI-likeness', 'how AI-like each sentence reads (MELD): tinted from 10%, blocked out from 70%; AI-isms underlined'],
+  ai: ['AI-likeness', 'how AI-like each sentence reads, by its phrases: tinted from 10%, blocked out from 70%; a bar beside a paragraph; AI-isms underlined'],
 }
 const ramp = R => x => {
   const t = Math.min(1, x), u = Math.min(1.999, t * 2), i = u | 0, f = u - i
@@ -99,29 +100,36 @@ const ramp = R => x => {
 const hot = ramp([[242, 193, 78], [233, 128, 58], [194, 45, 86]])
 const cold = ramp([[198, 219, 239], [107, 174, 214], [33, 113, 181]])
 const tint = { bits: b => hot(b / 16), ent: b => cold(b / 12) }
-// MELD's reading: a text's tail is the share of human texts that score at
-// least as AI-like; ai is undefined while it reads, null where it does not run
+// The engine's reading: a sentence's (a paragraph's, the text's) evidence in
+// bits, each doubling the odds that AI wrote it, summed from its phrases; its
+// tail, the share of human runs of as many sentences with as much. ai is
+// undefined while it reads, null from an engine that gives none
 // AI-likeness, 0 to 1: 0 where half of human sentences read as AI-like (a
 // typical one), 1 where 1 in 1,000 do; between, on the log of that share,
 // so 20% is about 1 in 7 and 70% about 1 in 150.
 export const aiPct = t => Math.max(0, Math.min(1, Math.log10(0.5 / t) / Math.log10(500)))
-// a sentence's mark: tinted from 8%, strengthening; from 40% white-lettered
-// and underlined; from 70% blocked out. Colours: the theme's (.scope-ai in style.css)
+// a sentence's mark: tinted from 10% (a sentence with no telling phrase reads
+// 9%), strengthening; from 40% white-lettered and underlined; from 70% blocked
+// out. Colours: the theme's (.scope-ai in style.css)
 const aiMark = a => {
   const p = a ? aiPct(a.tail) : 0
-  return p < 0.08 ? null : { class: `scope-ai${p >= 0.7 ? ' ai-top' : p >= 0.4 ? ' ai-mid' : ''}`,
+  return p < 0.1 ? null : { class: `scope-ai${p >= 0.7 ? ' ai-top' : p >= 0.4 ? ' ai-mid' : ''}`,
     style: `--ai:${Math.min(1, 0.22 + 0.85 * p).toFixed(2)}` }
 }
 const share = (t, of) => `AI-likeness ${Math.round(100 * aiPct(t))}%: ${t >= 0.5 ? 'typical of human ' + of
   : `${(100 * t).toFixed(t < 0.01 ? 1 : 0)}% of human ${of} read this AI-like or more`}`
-export const aiText = a => a === undefined ? 'AI …' : !a ? 'no AI detector'
-  : a.words < 100 ? 'AI: too short' : `AI ${Math.round(100 * aiPct(a.tail))}%`
-export const aiAbout = a => a === undefined ? 'MELD is still reading it.' : !a ? 'This engine runs no AI detector.' :
-  `MELD: ${a.words < 100 ? 'needs 100+ words to judge; ' : ''}${share(a.tail, 'documents')}` +
-  `${a.tail < 0.1 ? `; closest to ${a.family}, ${a.task}` : ''}${a.isms?.length ? `; ${a.isms.length} AI-isms, underlined` : ''}.`
-// an AI-ism: how many times as common in AI text, and the feature found (… for
-// any words in a turn of phrase)
-export const ismAbout = z => `${Math.round(2 ** z.x)} times as common in AI text as in human writing: ` +
+const evidence = a => `${a.bits > 0 ? '+' : ''}${a.bits.toFixed(1)} bits of evidence from its phrases`
+export const aiText = a => a === undefined ? 'AI …' : !a ? 'no AI reading' : `AI ${Math.round(100 * aiPct(a.tail))}%`
+// whole: a detector's reading of the text as one (the AI check asks for it)
+export const aiWhole = w => !w ? '' : w.tail == null ? `${w.detector} needs 150 words or more.`
+  : `${w.detector}, a detector reading it whole: ${share(w.tail, 'documents')}.`
+export const aiAbout = a => a === undefined ? 'Its phrases are still being read.' : !a ? 'This engine gives no AI reading.' :
+  `${share(a.tail, 'texts as long')} (${evidence(a)}; each bit doubles the odds that AI wrote it)` +
+  `${a.isms?.length ? `; ${a.isms.length} AI-isms, underlined` : ''}. ${aiWhole(a.whole)}`
+// an AI-ism: how far it moves the odds that AI wrote its sentence, and the
+// feature found (… for any words in a turn of phrase)
+export const odds = x => (2 ** x).toFixed(x < 3.3 ? 1 : 0).replace('.0', '') + '×'
+export const ismAbout = z => `${odds(z.x)} the odds that AI wrote this sentence (${z.x.toFixed(1)} bits): ` +
   `“${z.f.replace(/\*( \*)*/g, '…').replace(/ ([,.;:?!)])/g, '$1')}”`
 const bits = x => `${x.toFixed(1)} bits`
 const big = n => n < 1e6 ? Math.round(n).toLocaleString() : `10^${Math.round(Math.log10(n))}`
@@ -173,7 +181,7 @@ export function surprise(opts) {
         else if (m.type === 'ai') addAi(m.sents ? m : null) }
       return
     }
-    sent = p; ws.send(JSON.stringify({ seq: ++seq, text: p.text, cursor: null, k: 3, depth: 3, m: 'none', a: 0, T: 1 }))
+    sent = p; ws.send(JSON.stringify({ seq: ++seq, text: p.text, cursor: null, whole: false, k: 3, depth: 3, m: 'none', a: 0, T: 1 }))
   }
   const show = h => {
     const p = h.p, src = (s, e) => [p.ch.mapPos(p.at[s], 1), p.ch.mapPos(p.at[e - 1] + 1, -1)], marks = []
@@ -186,9 +194,17 @@ export function surprise(opts) {
         : { class: 'scope-sent', attributes: c ? { style: `text-decoration-color:${c}` } : {} }
       if (a < b && spec) marks.push(Decoration.mark({ ...spec, sent: z }).range(a, b))
     }
-    if (ai) for (const z of h.ai?.isms || []) {
+    if (ai) for (const z of h.ai?.isms || []) { // underlined, heavier with its evidence
       const [a, b] = src(z.s, z.e)
-      if (a < b) marks.push(Decoration.mark({ class: 'scope-ism', ism: z }).range(a, b))
+      if (a < b) marks.push(Decoration.mark({ class: 'scope-ism', ism: z,
+        attributes: { style: `text-decoration-thickness:${Math.min(3, 0.5 + z.x / 2).toFixed(1)}px` } }).range(a, b))
+    }
+    if (ai) for (const g of h.ai?.paras || []) { // a paragraph of two sentences or more: a bar beside its lines
+      const m = g.n > 1 && aiMark(g), [a, b] = src(g.s, g.e), doc = view.state.doc
+      for (let l = doc.lineAt(a); m && a < b; l = doc.line(l.number + 1)) {
+        marks.push(Decoration.line({ class: 'scope-para', attributes: { style: m.style } }).range(l.from))
+        if (l.to >= b || l.number === doc.lines) break
+      }
     }
     if (!ai) for (const w of h.words) {
       const [a, b] = src(w.s, w.e), c = tint[by](w[by])
@@ -199,14 +215,15 @@ export function surprise(opts) {
     view.dispatch({ effects: setScope.of(Decoration.set(marks, true)) })
     opts.report({ ppl: h.ppl, bpt: h.bpt, ai: h.ai }); state(false)
   }
-  // MELD's reading of the text just shown, laid onto its sentences
+  // the reading of the text just shown, laid onto its sentences, each with its paragraph's
   const addAi = a => {
     if (!last) return
     last.ai = a
     a?.sents?.forEach((x, i) => last.sents[i] && (last.sents[i].ai = x))
+    for (const p of a?.paras || []) for (const z of last.sents) if (p.n > 1 && p.s <= z.s && z.e <= p.e) z.para = p
     show(last)
   }
-  const heat = (h, hub, n) => { // fresh scores; then ask the hub for MELD's (an engine here sends it unasked)
+  const heat = (h, hub, n) => { // fresh scores; then ask the hub for the reading (an engine here sends it unasked)
     h.ai = undefined; h.p = sent; show(h)
     if (hub && last === h) fetch(hub + '?ai', { method: 'POST', headers: { 'content-type': 'text/plain' },
       body: h.p.text }).then(r => r.json())
@@ -243,8 +260,9 @@ export function surprise(opts) {
       if (z) {
         row(dl, 'Sentence', `${z.w} words; a word averages ${bits(z.bits / z.w)} of surprise, ` +
           `${bits(z.ent)} of flatness`)
-        row(dl, 'AI-likeness', z.ai ? share(z.ai.tail, 'sentences') : last?.ai === undefined ? 'MELD is still reading' :
-          last.ai ? 'too short to judge' : 'this engine runs no AI detector', by === 'ai')
+        row(dl, 'AI-likeness', z.ai ? z.ai.n === 0 ? 'under five words: not judged' : `${share(z.ai.tail, 'sentences')} (${evidence(z.ai)})`
+          : last?.ai === undefined ? 'still reading' : 'this engine gives no AI reading', by === 'ai')
+        if (z.ai && z.para) row(dl, 'Paragraph', `${z.para.n} sentences. ${share(z.para.tail, 'runs as long')} (${evidence(z.para)})`)
       }
       if (m) row(dl, 'AI-ism', ismAbout(m), true)
       return { dom }
@@ -260,9 +278,10 @@ export function surprise(opts) {
   return { extension: [scopeField, plugin, hover], refresh, poke }
 }
 
-// MELD's reading of a whole text, apart from the overlay (the AI check):
-// { tail, words, sents: [{ tail, s, e }] } (s, e: characters of the text), or
-// null where no detector runs. From the hub's engine, or one on this machine.
+// The reading of a whole text, apart from the overlay (the AI check):
+// { tail, bits, isms, paras, sents: [{ tail, bits, s, e }], whole } (s, e:
+// characters of the text; whole: a detector's reading, where one runs), or null
+// from an engine that gives none. From the hub's engine, or one on this machine.
 export async function readAi({ hub, url }, text) {
   if (hub) {
     const r = await (await fetch(hub + '?ai&report', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: text })).json()
@@ -271,12 +290,16 @@ export async function readAi({ hub, url }, text) {
   }
   return new Promise((ok, no) => {
     const ws = new WebSocket(url.replace(/^http/, 'ws').replace(/\/$/, '') + '/ws')
-    let at
+    let at, a, detector
+    const done = whole => { ws.close(); ok(a && { ...a, whole }) }
     ws.onopen = () => ws.send(JSON.stringify({ seq: 1, text, cursor: null, k: 3, depth: 3, m: 'none', a: 0, T: 1 }))
     ws.onerror = () => no(new Error(`no Perplexiscope engine at ${url}`))
     ws.onmessage = e => { const m = JSON.parse(e.data)
       if (m.type === 'error') no(new Error(m.message))
+      else if (m.type === 'hello') detector = m.detector
       else if (m.type === 'heat') at = m.sents
-      else if (m.type === 'ai') { ws.close(); ok(m.sents ? { ...m, sents: m.sents.map((x, i) => ({ ...x, s: at?.[i]?.s, e: at?.[i]?.e })) } : null) } }
+      else if (m.type === 'whole') done(m)
+      else if (m.type === 'ai') { a = m.sents ? { ...m, sents: m.sents.map((x, i) => ({ ...x, s: at?.[i]?.s, e: at?.[i]?.e })) } : null
+        if (!a || !detector) done() } }
   })
 }

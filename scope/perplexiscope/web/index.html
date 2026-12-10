@@ -113,12 +113,13 @@ const COLOR={ // surprise is ink: expected words stay unmarked
   ent:w=>`rgba(28,93,140,${Math.min(.6,w.ent/12*.6).toFixed(2)})`,
   ai:(w,z)=>{const r=z&&z.ai?rare(z.ai.tail):0;return r?`rgba(123,79,214,${(.6*r).toFixed(2)})`:""}};
 const rare=t=>Math.max(0,Math.min(1,Math.log10(.1/t)/2)); // 0 at 1 in 10 human texts scoring this high, 1 at 1 in 1,000
+const evid=a=>`${a.bits>0?"+":""}${a.bits.toFixed(1)} bits of evidence (each doubles the odds that AI wrote it)`;
 const tailtxt=(t,of)=>t>=.1?`typical of human ${of}`:`at most ${(100*t).toFixed(t<.01?1:0)}% of human ${of} score this AI-like`;
 const SENT=z=>{const t=Math.min(1,z.bits/z.w/16);return t<.12?"transparent":`rgb(${mix(t)})`}; // same scale as a word
 const LEG={bits:["Expected","Surprising (16+ bits)",`linear-gradient(90deg,transparent,rgba(${RAMP[0]},.4),rgba(${RAMP[1]},.55),rgba(${RAMP[2]},.75))`],
   rank:["Top 10","Top 100 / 1000 / beyond",`linear-gradient(90deg,transparent 25%,rgba(${RAMP[0]},.5) 25% 50%,rgba(${RAMP[1]},.55) 50% 75%,rgba(${RAMP[2]},.6) 75%)`],
   ent:["Model was sure","Model was unsure (12 bits)","linear-gradient(90deg,transparent,rgba(28,93,140,.6))"],
-  ai:["Typical of human writing","1 in 1,000 human sentences (MELD)","linear-gradient(90deg,transparent,rgba(123,79,214,.6))"]};
+  ai:["Typical of human writing","1 in 1,000 human sentences; AI-isms underlined","linear-gradient(90deg,transparent,rgba(123,79,214,.6))"]};
 const pct=p=>p>=.1?(p*100).toFixed(0)+"%":p>=.01?(p*100).toFixed(1)+"%":p>=1e-4?(p*100).toFixed(2)+"%":"<0.01%";
 
 /* ---------- transport ---------- */
@@ -127,13 +128,15 @@ function connect(){
   ws.onopen=()=>send(0,false); ws.onclose=()=>{$("mdl").textContent="reconnecting";setTimeout(connect,800)};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.type=="error"){$("hint").textContent=m.message;return}
-    if(m.type=="hello"){$("mdl").textContent=m.model.split("/").pop();$("aiv").textContent=m.detector?"…":"off";if(m.watching){S.watched=m.watching;$("src").children[1].disabled=false}}
+    if(m.type=="hello"){$("mdl").textContent=m.model.split("/").pop();$("aiv").textContent="…";if(m.watching){S.watched=m.watching;$("src").children[1].disabled=false}}
     else if(m.type=="doc"){S.doctext=m.text;if(S.src=="watch"){setText(m.text);send(0,!!S.tree)}}
     else if(m.seq!==S.seq)return;
     else if(m.type=="heat"){S.words=m.words;S.sents=m.sents;S.ai=null;S.wtext=S.sent;render();$("ppl").textContent=m.ppl.toFixed(1);$("bpt").textContent=m.bpt.toFixed(2)}
-    else if(m.type=="ai"&&m.sents){m.sents.forEach((a,i)=>S.sents[i]&&(S.sents[i].ai=a));S.ai=m;if(S.mode=="ai")render();
-      $("aiv").textContent=m.words<100?"too short":m.tail<=.01?"flagged":m.tail<.1?"unusual":"typical";
-      $("aiv").parentElement.title=`MELD: ${m.words<100?"needs 100+ words to judge; ":""}${tailtxt(m.tail,"documents")}. Closest family ${m.family}, task ${m.task}.${m.calibrated?"":" Sentence shading uses document thresholds until 'just calib' runs on human writing."}`}
+    else if(m.type=="ai"&&m.sents){m.sents.forEach((a,i)=>S.sents[i]&&(S.sents[i].ai=a));S.ai=m;let j=0; // each word's AI-ism
+      for(const w of S.words){while(m.isms[j]&&m.isms[j].e<=w.s)j++;w.ism=m.isms[j]&&m.isms[j].s<w.e?m.isms[j]:null}
+      if(S.mode=="ai")render();$("aiv").textContent=m.tail<=.01?"flagged":m.tail<.1?"unusual":"typical";
+      $("aiv").parentElement.title=`By its phrases: ${evid(m)}; ${tailtxt(m.tail,"texts as long")}. ${m.isms.length} AI-isms.`}
+    else if(m.type=="whole")$("aiv").parentElement.title+=m.tail==null?` ${m.detector} needs 150 words or more.`:` ${m.detector}, reading it whole: ${tailtxt(m.tail,"documents")}.`;
     else if(m.type=="tree"){S.tree=m;S.sample=null;drawTree()}
     else if(m.type=="sample"){S.sample=m.tokens;drawTree()}};
 }
@@ -152,6 +155,7 @@ function render(){ // words keep their color up to the first edited character wh
       box.style.borderBottomColor=SENT(z);box.z=z;f.append(box)} // the underline spans whole words, never the gap between sentences
     box.append(t.slice(at,w.s));const s=document.createElement("span");s.className="w";s.textContent=t.slice(w.s,w.e);
     s.style.backgroundColor=COLOR[S.mode](w,box.z);s.w=w;box.append(s);at=w.e;
+    if(S.mode=="ai"&&w.ism)s.style.textDecoration="underline wavy #c2187a";
     if(z&&w.e===z.e){box=f;k++}}
   f.append(t.slice(at)+"\u200b");bd.replaceChildren(f);
 }
@@ -226,7 +230,8 @@ bd.parentElement.addEventListener("mousemove",ev=>{
   tip.firstChild.textContent=u.textContent;
   for(const[s,b]of w.toks){const c=document.createElement("span");c.className="t";c.textContent=`${s.replace(/\n/g,"↵")} ${b.toFixed(1)}`;tip.append(c)}}
   if(z){const m=z.bits/z.n,d=document.createElement("div");d.className="st";
-    d.textContent=`Sentence: perplexity ${(2**m).toFixed(1)} (${m.toFixed(2)} bits per token), ${(z.bits/z.w).toFixed(1)} bits per word. AI-likeness: ${z.ai?tailtxt(z.ai.tail,"sentences"):S.ai?"too short to judge":"waiting for MELD"}.`;tip.append(d)}
+    d.textContent=`Sentence: perplexity ${(2**m).toFixed(1)} (${m.toFixed(2)} bits per token), ${(z.bits/z.w).toFixed(1)} bits per word. AI-likeness: ${z.ai?`${evid(z.ai)}; ${tailtxt(z.ai.tail,"sentences")}`:"still reading"}.`;
+    if(S.mode=="ai"&&w?.ism)d.textContent+=` AI-ism, ×${(2**w.ism.x).toFixed(1)} the odds: “${w.ism.f.replace(/\*( \*)*/g,"…")}”.`;tip.append(d)}
   Object.assign(tip.style,{display:"block",left:ev.clientX+"px",top:ev.clientY+"px"})});
 bd.parentElement.addEventListener("mouseleave",()=>tip.style.display="none");
 

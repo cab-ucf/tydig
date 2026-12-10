@@ -67,7 +67,7 @@ The water was #if R.T1 &gt; R.T2 [cooling] else [heating].</code></pre></li>
   --header "Authorization: Bearer tyd_..."</code></pre></li>
 <li><code>TYDIG_AGENT_TOKEN=tyd_... just agent PROJECT</code> answers each <code>@name</code> mention with Claude Code.</li>
 <li>Ghost text: <code>TYDIG_OLLAMA</code> + <code>TYDIG_GHOST_MODEL</code> (e.g. <code>qwen2.5-coder:1.5b</code>), or each person's own Ollama with <code>OLLAMA_ORIGINS</code> set to the page.</li>
-<li>Surprise overlay: <code>TYDIG_SCOPE=1</code> runs Perplexiscope (<code>scope/</code>): word surprise, flatness, and AI-likeness by MELD: sentences tinted from 8%, blocked out from 70% (0% reads like half of human writing, 100% like 1 in 1,000). <b>AI check</b> (Edit menu, or the bar) reads the document as typeset, what a reviewer reads, and lists its AI-isms (turns of phrase AI text uses many times more than people, learned from text: "delves into the intricate interplay", "not merely a …, but a …") and its most AI-like sentences, each a click from its source. A flag is evidence to discuss, never a verdict.</li>
+<li>Surprise overlay: <code>TYDIG_SCOPE=1</code> runs Perplexiscope (<code>scope/</code>): word surprise, flatness, and AI-likeness: its AI-isms underlined (the words and turns of phrase that tell AI text from human writing, learned from text and weighed as evidence: "delves", "a testament to", "not merely a …, but a …"; hover one for how far it moves the odds), each sentence tinted by the evidence of its phrases together, from 10%, blocked out from 70% (0% reads like half of human writing, 100% like 1 in 1,000), and a bar beside a paragraph that reads AI-like as a whole. <b>AI check</b> (Edit menu, or the bar) reads the document as typeset, what a reviewer reads: its AI-isms and most AI-like sentences, each a click from its source, and a detector's reading of it as one (GPTTrace). A flag is evidence to discuss, never a verdict.</li>
 </ul>
 
 <h2>irch</h2>
@@ -90,7 +90,7 @@ The water was #if R.T1 &gt; R.T2 [cooling] else [heating].</code></pre></li>
 <tr><td><code>TYDIG_MAX_PROJECTS</code></td><td>projects a person may own (50)</td></tr>
 <tr><td><code>TYDIG_RUNTIME=none</code></td><td>builds in plain containers, not under gVisor (in the build image: each build gets a kernel of its own; <code>just logs</code> says which)</td></tr>
 <tr><td><code>TYDIG_GIT_PRIVATE=1</code>, <code>TYDIG_GIT_PUSH_MINUTES</code></td><td>allow remotes on the hub's network; push interval (5)</td></tr>
-<tr><td><code>TYDIG_SCOPE_MODEL</code>, <code>TYDIG_SCOPE_DETECTOR=</code>, <code>TYDIG_GPU=nvidia.com/gpu=all</code> + <code>TYDIG_TORCH=cu130</code></td><td>another attention-only base model; no MELD; a GPU</td></tr>
+<tr><td><code>TYDIG_SCOPE_MODEL</code>, <code>TYDIG_SCOPE_DETECTOR=</code>, <code>TYDIG_GPU=nvidia.com/gpu=all</code> + <code>TYDIG_TORCH=cu130</code></td><td>another attention-only base model; no detector (AI-isms need none); a GPU</td></tr>
 <tr><td><code>TYDIG_BRAND</code>, <code>TYDIG_TEMPLATES</code></td><td>the editor's look (<code>client/brands/</code>); another templates folder</td></tr>
 </table>
 

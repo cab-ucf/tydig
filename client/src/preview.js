@@ -300,7 +300,7 @@ export async function exportDocx() {
 // AI-likeness over the preview, in the editor's bands: each file's sentences
 // [from, to, share], read by the overlay (the open file) or the AI check
 // (every file). An edit drops a file's until it is read again.
-const ai = new Map(), BANDS = [0.08, 0.25, 0.4, 0.7]
+const ai = new Map(), BANDS = [0.1, 0.25, 0.4, 0.7]
 export function aiMarks(file, list) { list?.length ? ai.set(file, list) : ai.delete(file); paintAi() }
 files.observeDeep(evs => evs.forEach(e => e.target !== files && ai.delete(e.path[0])))
 function paintAi() {

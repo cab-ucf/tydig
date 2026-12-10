@@ -64,7 +64,7 @@ services:
       args:
         MODEL: ${TYDIG_SCOPE_MODEL:-Qwen/Qwen3-0.6B-Base}
         TORCH: ${TYDIG_TORCH:-cpu}
-        DETECTOR: ${TYDIG_SCOPE_DETECTOR-meld}
+        DETECTOR: ${TYDIG_SCOPE_DETECTOR-gpttrace}
     image: localhost/tydig-scope
     devices: ["${TYDIG_GPU:-/dev/null}"]
     networks: [assist]
