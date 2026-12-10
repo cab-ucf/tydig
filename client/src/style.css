@@ -317,10 +317,10 @@ body.dark-preview #page { filter: invert(1) hue-rotate(180deg); box-shadow: 0 0 
 .comment .meta { cursor: pointer; }
 .comment time { margin-left: auto; font-size: .68rem; color: var(--fg-dim); }
 .comment p { margin: .35rem 0; }
-.comment button, .commit button {
+.comment button, .commit button, .autos > summary > button {
   font-size: .7rem; background: none; border: 1px solid var(--ink-3); border-radius: 3px; color: var(--fg-dim); cursor: pointer;
 }
-.comment button:hover, .commit button:hover { border-color: var(--teal); color: var(--hi); }
+.comment button:hover, :is(.commit, .autos) button:hover { border-color: var(--teal); color: var(--hi); }
 .cfile { font: .68rem var(--mono); color: var(--fg-dim); margin-top: .2rem; }
 .pin-n {
   display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px;
@@ -346,7 +346,8 @@ textarea.say {
 .commit code { color: var(--teal); font: .75rem var(--mono); }
 .commit.checkpoint { border-color: var(--teal); }
 .commit time { grid-column: 1 / 2; font-size: .68rem; color: var(--fg-dim); }
-.commit button { grid-column: 2; justify-self: end; }
+.commit .acts { grid-column: 2; justify-self: end; display: flex; gap: .25rem; }
+.autos > summary > button { grid-column: 1 / -1; justify-self: start; }
 .autos { border: 1px dashed var(--ink-3); border-radius: 6px; font-size: .8rem; }
 .autos > summary { display: grid; grid-template-columns: auto 1fr; gap: .15rem .5rem; padding: .45rem .6rem; cursor: pointer; color: var(--fg-dim); }
 .autos > summary::marker { content: none; }
@@ -419,7 +420,11 @@ textarea.say {
 }
 .review-file-head button:hover { border-color: var(--teal); color: var(--hi); }
 .review-file-head .revert:hover { border-color: var(--red); }
-#side:has([data-pane="review"]) { width: clamp(360px, 50vw, 960px); }
+#side:has([data-pane="review"], .cmp) { width: clamp(360px, 50vw, 960px); }
+.cmp { display: flex; gap: .3rem; position: sticky; top: -.6rem; z-index: 1; background: var(--ink); }
+.cmp select { flex: 1; min-width: 0; }
+.review-file-head :is(ins, del) { font: .7rem var(--mono); text-decoration: none; }
+.review-file-head ins { color: #58a35f; } .review-file-head del { color: #d0605a; }
 .review-diff { font: .72rem/1.45 var(--mono); max-height: 50vh; overflow: auto; }
 .sbs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1px; background: var(--ink-3); }
 .sbs .dh { position: sticky; top: 0; padding: .1rem .55rem; background: var(--ink-2); color: var(--fg-dim); }

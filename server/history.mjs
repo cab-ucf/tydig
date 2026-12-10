@@ -103,17 +103,27 @@ router.get('/history', async (req, res) => {
       message, provenance, files }
   }))
 })
-// every text file as it was at a commit, live for everyone
-router.post('/restore/:hash', async (req, res) => {
-  const { proj: n, hash } = req.params
-  if (!/^[0-9a-f]{7,40}$/.test(hash)) return res.status(400).json({ error: 'bad hash' })
-  if (!hocuspocus.documents.has(n)) return res.status(409).json({ error: 'project not open in any editor' })
-  const EMPTY = '4b825dc642cb6eb9a060e54bf8d69288fbee4904' // git's empty tree
+const EMPTY = '4b825dc642cb6eb9a060e54bf8d69288fbee4904' // git's empty tree
+// every text file as it was at a commit; null: no such commit
+async function textsAt(n, hash) {
+  if (!/^[0-9a-f]{7,40}$/.test(hash)) return null
   const stat = await git(n, 'diff', '--numstat', '--no-renames', EMPTY, hash).catch(() => null)
-  if (stat == null) return res.status(404).json({ error: 'no such commit' })
+  if (stat == null) return null
   const texts = new Map()
   for (const [added, , p] of stat.split('\n').filter(Boolean).map(l => l.split('\t')))
     if (added !== '-' && editable(p)) texts.set(p, await git(n, 'show', `${hash}:${p}`))
+  return texts
+}
+// ... to compare any two versions by (History)
+router.get('/at/:hash', async (req, res) => {
+  const texts = await textsAt(req.params.proj, req.params.hash)
+  texts ? res.json(Object.fromEntries(texts)) : res.status(404).json({ error: 'no such commit' })
+})
+// ... live for everyone
+router.post('/restore/:hash', async (req, res) => {
+  const n = req.params.proj, texts = await textsAt(n, req.params.hash)
+  if (!texts) return res.status(404).json({ error: 'no such commit' })
+  if (!hocuspocus.documents.has(n)) return res.status(409).json({ error: 'project not open in any editor' })
   await live(n, doc => doc.transact(() => {
     const files = doc.getMap('files')
     for (const k of [...files.keys()]) if (!texts.has(k)) files.delete(k)

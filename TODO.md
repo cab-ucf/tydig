@@ -12,7 +12,6 @@
 From Overleaf, worth weighing:
 
 - Track changes: edits as suggestions, accepted or rejected.
-- History: the diff between any two versions; restore one file.
 - An outline of the document's headings, to jump by.
 - A symbol palette for math.
 - Thumbnails in the template picker (page 1 of each, rendered once).
