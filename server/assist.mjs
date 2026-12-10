@@ -36,13 +36,14 @@ router.post('/ghost', async (req, res) => {
   } catch (e) { fail(res, e, 'model') } finally { done() }
 })
 
-// the words' scores; ?ai: the detector's reading instead (slower), null without
-// one, each sentence with where it is (s, e: characters of the text); ?report:
-// a whole-document check, asked apart from the overlay's, so neither replaces the other
+// the words' scores; ?ai: the AI reading instead (its AI-isms; each sentence's
+// evidence, with where it is: s, e, characters of the text; each paragraph's);
+// ?report: a whole-document check, with the detector's reading of it as one and
+// passage by passage (slower), asked apart from the overlay's, so neither replaces the other
 router.post('/surprise', express.text({ limit: '1mb' }), async (req, res) => {
   if (!SCOPE) return res.status(404).json({ error: 'this hub serves no surprise engine' })
   if (typeof req.body !== 'string') return res.status(400).json({ error: 'the text, as text/plain' })
-  const ai = 'ai' in req.query, [signal, done] = ask(req, 'report' in req.query ? 'report' : 'surprise')
+  const ai = 'ai' in req.query, whole = 'report' in req.query, [signal, done] = ask(req, whole ? 'report' : 'surprise')
   const ws = new WebSocket(SCOPE.replace(/^http/, 'ws') + '/ws'), secs = ai ? 180 : 60
   let timer
   try {
@@ -50,18 +51,22 @@ router.post('/surprise', express.text({ limit: '1mb' }), async (req, res) => {
       const err = (m, status) => no(Object.assign(new Error(m), { status }))
       signal.onabort = () => err('replaced by a newer ask', 409)
       timer = setTimeout(() => no(new Error(`no answer in ${secs} s`)), secs * 1000)
-      let detector, at
-      ws.on('open', () => ws.send(JSON.stringify({ seq: 1, text: req.body, cursor: null, k: 3, depth: 3, m: 'none', a: 0, T: 1 })))
+      let detector, at, a
+      ws.on('open', () => ws.send(JSON.stringify({ seq: 1, text: req.body, cursor: null, whole, k: 3, depth: 3, m: 'none', a: 0, T: 1 })))
       ws.on('error', no).on('close', () => no(new Error('it hung up'))).on('message', m => {
         let j
         try { j = JSON.parse(m) } catch { return no(new Error('it answered nonsense')) }
         if (j.type === 'hello') detector = j.detector
         else if (j.type === 'error') err(j.message, 422)
         else if (j.type === 'heat' && !ai) ok(pick(j, ['words', 'sents', 'ppl', 'bpt', 'ntok']))
-        else if (j.type === 'heat' && (!detector || !j.sents.length)) ok({ ai: null })
         else if (j.type === 'heat') at = j.sents
-        else if (j.type === 'ai') ok({ ai: j.sents ? { ...pick(j, ['score', 'tail', 'words', 'calibrated', 'family', 'task', 'isms']),
-          sents: j.sents.map((x, i) => ({ ...x, s: at?.[i]?.s, e: at?.[i]?.e })) } : null })
+        else if (j.type === 'whole') ok({ ai: a && { ...a, whole: { ...pick(j, ['score', 'tail', 'detector']),
+          parts: j.parts?.map(p => pick(p, ['s', 'e', 'score', 'tail'])) } } })
+        else if (j.type === 'ai') {
+          a = j.sents ? { ...pick(j, ['n', 'bits', 'tail', 'words', 'isms', 'paras']),
+            sents: j.sents.map((x, i) => ({ ...pick(x, ['n', 'bits', 'tail']), s: at?.[i]?.s, e: at?.[i]?.e })) } : null
+          if (!a || !detector || !whole) ok({ ai: a })
+        }
       })
     }))
   } catch (e) { fail(res, e, 'surprise engine') } finally { clearTimeout(timer); ws.terminate(); done() }

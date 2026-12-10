@@ -1,5 +1,5 @@
 model := env_var_or_default("MODEL", "Qwen/Qwen3-0.6B-Base")
-detector := env_var_or_default("DETECTOR", "meld")
+detector := env_var_or_default("DETECTOR", "gpttrace")
 torch := env_var_or_default("TORCH", "cpu")
 run := "uv run --no-project --with-requirements requirements.txt python -m perplexiscope."
 
@@ -12,10 +12,11 @@ image tag="perplexiscope":
     podman build -t {{tag}} --build-arg MODEL={{model}} --build-arg TORCH={{torch}} \
         --build-arg DETECTOR={{detector}} .
 
-# MELD's thresholds for sentences, from human writing: just calib human/*.txt
+# the detector's thresholds, from human documents: just calib human/*.txt
 calib +files:
     {{run}}calib {{files}}
 
 # the AI-isms profile, fitted again from its sources (isms.py)
-isms *cats:
-    {{run}}isms {{cats}}
+isms:
+    uv run --no-project --with-requirements requirements.txt --with scikit-learn==1.10.0 --with pyarrow \
+        python -m perplexiscope.isms

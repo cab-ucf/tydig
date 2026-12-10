@@ -1,7 +1,8 @@
 """Static overlays: word surprise as a tint, sentence surprise as an underline,
 or how AI-like each sentence reads; as HTML, for a terminal, or as JSON (doc).
 
-    h = Engine(name).heat(text); print(ansi(doc(text, h, Detector()(text, spans))))"""
+    h = Engine(name).heat(text); ai = Isms()(text, [(z["s"], z["e"]) for z in h["sents"]])
+    print(ansi(doc(text, h, ai), "ai"))"""
 import math
 from html import escape
 
@@ -46,7 +47,7 @@ def css(c, a):
 def tip(z):
     m, a = z["bits"] / z["n"], z.get("ai")
     return f"perplexity {2 ** m:.1f}" + (
-        f", {a['tail']:.2%} of human sentences score this AI-like" if a else "")
+        f", {a['bits']:+.1f} bits of AI evidence, as {a['tail']:.2%} of human sentences" if a else "")
 
 
 def html(d, by="bits", cap=16):  # [jelinek1977perplexity; bao2024fastdetectgpt]

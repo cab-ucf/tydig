@@ -1,6 +1,6 @@
 """The page at /, the websocket at /ws, the state at /healthz.
 
-    python -m perplexiscope.serve [--model Qwen/Qwen3-0.6B-Base] [--detector meld|PATH|""]
+    python -m perplexiscope.serve [--model Qwen/Qwen3-0.6B-Base] [--detector gpttrace|PATH|""]
         [--watch FILE] [--host 127.0.0.1] [--port 8000] [--dtype float32] [--max-chars 100000]"""
 import argparse, asyncio, json, logging, re, sys, threading, unicodedata
 from contextlib import asynccontextmanager
@@ -37,7 +37,7 @@ def read(p):  # a watched file's text; a PDF's lines unwrapped, a short line end
 
 def app(model, detector, watch, dtype, max_chars, **_):
     E = Engine(model, dtype=dtype and getattr(torch, dtype))
-    D = detector and Detector(None if detector == "meld" else detector)  # a path: a local MELD
+    D = detector and Detector(None if detector == "gpttrace" else detector)  # a path: a local copy
     I = Isms()
     lock, dlock, clients = threading.Lock(), threading.Lock(), set()
     watch = watch and Path(watch).resolve()
@@ -64,9 +64,8 @@ def app(model, detector, watch, dtype, max_chars, **_):
     def heat(r):
         with lock: return E.heat(r["text"])
 
-    def detect(r, sents):  # MELD's reading, and the AI-isms in the text
-        with dlock: a = D(r["text"], [(z["s"], z["e"]) for z in sents])
-        return a and {**a, "isms": I(r["text"])}
+    def detect(r):
+        with dlock: return D(r["text"])
 
     def tree(r, then):  # another client may have scored a different text in between
         with lock:
@@ -76,8 +75,7 @@ def app(model, detector, watch, dtype, max_chars, **_):
 
     a = FastAPI(lifespan=life)
     a.get("/")(lambda: FileResponse(Path(__file__).parent / "web/index.html"))
-    a.get("/healthz")(lambda: dict(model=model, detector=detector or None, device=E.dev,
-                                   sentences_calibrated=bool(D and D.sent_pts)))
+    a.get("/healthz")(lambda: dict(model=model, detector=detector or None, device=E.dev))
 
     @a.websocket("/ws")
     async def ws(ws: WebSocket):
@@ -99,15 +97,16 @@ def app(model, detector, watch, dtype, max_chars, **_):
             except Exception as x:
                 log.exception("request failed"); await say(ws, type="error", message=str(x))
 
-        async def score(r):  # heat, tree, then the slow detector, each while nothing newer waits
+        async def score(r):  # heat, its AI-isms, tree, then the slow detector, each while nothing newer waits
             h = await asyncio.to_thread(heat, r)
             await say(ws, type="heat", seq=r["seq"], **h)
+            await say(ws, type="ai", seq=r["seq"], words=len(h["words"]),
+                      **await asyncio.to_thread(I, r["text"], [(z["s"], z["e"]) for z in h["sents"]]))
             if box[0] is None and r.get("cursor") is not None:
                 t = await asyncio.to_thread(tree, r, lambda *x: {"sampler": E.overlay(*x)})
                 if box[0] is None: await say(ws, type="tree", seq=r["seq"], **t)
-            if box[0] is None and (not D or h["sents"]):  # bare where no detector runs
-                ai = D and await asyncio.to_thread(detect, r, h["sents"])
-                await say(ws, type="ai", seq=r["seq"], **(ai or {}))
+            if box[0] is None and D and r.get("whole", True):  # unless the asker reads sentences only
+                await say(ws, type="whole", seq=r["seq"], **await asyncio.to_thread(detect, r))
 
         async def work():  # the newest request wins
             while True:
@@ -133,7 +132,7 @@ def app(model, detector, watch, dtype, max_chars, **_):
 
 def main():
     p = argparse.ArgumentParser(prog="perplexiscope", description=__doc__.split("\n")[0])
-    for k, v in dict(model="Qwen/Qwen3-0.6B-Base", detector="meld", watch="", host="127.0.0.1",
+    for k, v in dict(model="Qwen/Qwen3-0.6B-Base", detector="gpttrace", watch="", host="127.0.0.1",
                      port=8000, dtype="", max_chars=100_000).items():
         p.add_argument(f"--{k.replace('_', '-')}", type=type(v), default=v)
     a = p.parse_args()

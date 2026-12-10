@@ -5,7 +5,7 @@ import * as Y from 'yjs'
 import { diffArrays, diffWordsWithSpace } from 'diff'
 import { renderCite, citeAt, bibOf } from './cite.js'
 import { parseBib } from '../../server/refs.mjs'
-import { prose, readAi, aiPct, ismAbout } from './surprise.js'
+import { prose, readAi, aiPct, aiWhole, ismAbout, odds } from './surprise.js'
 import { renderSpelling } from './spell.js'
 import { $, el, esc, api, post, toast, settings, phone, me, projName, P, rawUrl, choose, icon, assist, focusOn }
   from './util.js'
@@ -65,13 +65,14 @@ $('side-close').onclick = () => { settings.sideOpen = false; mode = null; if (se
 
 // ---- AI check ----
 // The document as typeset, what a reviewer reads (the computed numbers, the
-// template's words, an #if's branch taken), read by MELD: its AI-likeness,
-// how many sentences fall in each band, and the most AI-like; and its AI-isms,
-// the turns of phrase AI text uses far more than people do. Each a click from
-// where it was written.
+// template's words, an #if's branch taken): its AI-isms, the words and turns
+// of phrase that tell AI text from human writing; by them, its AI-likeness,
+// how many sentences fall in each band, and the most AI-like; and a detector's
+// reading of it as one and passage by passage, where the engine runs one. Each a click from where it
+// was written.
 let aiReport = null
 const sp = t => t.replace(/\s+/g, ' '), flat = t => sp(t).trim()
-const BANDS = [[0.7, 'blocked out (70% and up)'], [0.4, 'strong (40 to 70%)'], [0.08, 'tinted (8 to 40%)'], [0, 'typical']]
+const BANDS = [[0.7, 'blocked out (70% and up)'], [0.4, 'strong (40 to 70%)'], [0.1, 'tinted (10 to 40%)'], [0, 'typical']]
 const chip = p => el('span', { className: `ai-chip${p >= 0.7 ? ' ai-top' : p >= 0.4 ? ' ai-mid' : ''}`,
   style: `--ai:${Math.min(1, 0.22 + 0.85 * p).toFixed(2)}`, textContent: `${Math.round(100 * p)}%` })
 // where a typeset sentence was written: its words in order in a file's prose;
@@ -88,7 +89,7 @@ const source = (text, prs) => {
 }
 async function renderAiCheck(body) {
   const engine = settings.scope?.url ? { url: settings.scope.url } : (await assist).surprise ? { hub: `/api${P('/surprise')}` } : null
-  if (!engine) return body.replaceChildren(el('p', { className: 'empty', textContent: 'No AI detector here: ' +
+  if (!engine) return body.replaceChildren(el('p', { className: 'empty', textContent: 'No AI reading here: ' +
     'Settings › Surprise overlay, with a Perplexiscope engine on this machine, or a hub that runs one.' }))
   const status = el('p', { className: 'hint' }), main = $('main-sel').value
   const go = el('button', { className: 'go', textContent: aiReport ? 'Check again' : `Check ${main} as typeset`, onclick: async () => {
@@ -97,7 +98,7 @@ async function renderAiCheck(body) {
       const { text, error } = await typeset(main)
       if (error) throw new Error(error)
       const a = await readAi(engine, text)
-      if (!a) throw new Error('this engine runs no AI detector')
+      if (!a) throw new Error('this engine gives no AI reading: update its Perplexiscope')
       aiReport = { file: main, a, text, sents: a.sents.filter(x => x.s != null).map(x => ({ ...x, p: aiPct(x.tail), text: flat(text.slice(x.s, x.e)) })) }
     } catch (e) { aiReport = { file: main, error: e.message } }
     redraw('aicheck')
@@ -122,8 +123,8 @@ async function renderAiCheck(body) {
       out.push(sp(r.text.slice(at, z.s)), el('mark', { className: 'ism', title: ismAbout(z), textContent: sp(r.text.slice(z.s, z.e)) })), at = z.e
     return [...out, sp(r.text.slice(at, s.e))]
   }
-  body.replaceChildren(el('p', { className: 'hint', textContent: 'How AI-like each sentence of the PDF reads to MELD, ' +
-    'measured against human writing, and its AI-isms (×: how many times as common in AI text): what a reviewer might flag. ' +
+  body.replaceChildren(el('p', { className: 'hint', textContent: 'The PDF\'s AI-isms (×: how far each moves the odds that AI wrote ' +
+    'its sentence), and how AI-like each sentence reads by them, measured against human writing: what a reviewer might flag. ' +
     'The overlay (Settings) shows both as you write.' }),
   go, status, ...!r ? [] : [
     el('div', { className: 'ai-bands' }, ...BANDS.map(([lo, name], i) => {
@@ -131,13 +132,16 @@ async function renderAiCheck(body) {
       return el('div', {}, lo ? chip(lo + 0.01) : el('span', { className: 'ai-chip', textContent: '·' }), ` ${n} ${name}`)
     })),
     el('p', { className: 'cfile', textContent: r.error ? `${r.file}: ${r.error}`
-      : `${r.file}: ${r.a.words < 100 ? 'too short to judge as a whole' : `AI-likeness ${Math.round(100 * aiPct(r.a.tail))}% as a whole`}` +
-        `; ${isms.length} AI-ism${isms.length === 1 ? '' : 's'}` }),
+      : `${r.file}: AI-likeness ${Math.round(100 * aiPct(r.a.tail))}% as a whole; ${isms.length} AI-ism${isms.length === 1 ? '' : 's'}. ` +
+        aiWhole(r.a.whole) }),
+    ...(r.a?.whole?.parts?.length > 1 ? r.a.whole.parts : []).map((w, i, P) => { // the detector's reading, passage by passage
+      const s = all.find(x => x.s >= w.s)
+      return row(s, chip(aiPct(w.tail)), [`${r.a.whole.detector}, passage ${i + 1} of ${P.length}: ${s?.text.slice(0, 60) ?? ''}…`]) }),
     ...phrases.sort((a, b) => b.x - a.x || b.g.length - a.g.length).slice(0, 30).map(({ g, x, s }) =>
-      row(s, el('span', { className: 'ai-chip ism', title: ismAbout(g[0]), textContent: `${Math.round(2 ** x)}×` }),
+      row(s, el('span', { className: 'ai-chip ism', title: ismAbout(g[0]), textContent: odds(x) }),
         [flat(r.text.slice(g[0].s, g[0].e))], g.length > 1 ? `${g.length} times · ` : '')),
-    ...all.filter(s => s.p >= 0.08).sort((a, b) => b.p - a.p).slice(0, 30).map(s => row(s, chip(s.p), marked(s))),
-    all.length && !all.some(s => s.p >= 0.08) ? el('p', { className: 'empty', textContent: 'Every sentence reads as typical of human writing.' }) : '',
+    ...all.filter(s => s.p >= 0.1).sort((a, b) => b.p - a.p).slice(0, 30).map(s => row(s, chip(s.p), marked(s))),
+    all.length && !all.some(s => s.p >= 0.1) ? el('p', { className: 'empty', textContent: 'Every sentence reads as typical of human writing.' }) : '',
   ])
 }
 

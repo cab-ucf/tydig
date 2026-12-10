@@ -83,9 +83,9 @@ class Engine:
                                      for k, (st, lo, hi) in enumerate(seg)]).tolist()
                           for i in range(4)]
         groups = []  # [char start, t0, t1, char end]: whitespace-only tokens join the next word
-        for t in range(1, n):
-            a, b = off[t]
-            if not groups or text[a:b][:1].isspace() and text[groups[-1][0]:off[t - 1][1]].strip():
+        for t in range(1, n):  # a word begins after whitespace, its own token's or the last one's (".\n\n")
+            a, b = off[t]; gap = text[a:b][:1].isspace() or text[off[t - 1][1] - 1:off[t - 1][1]].isspace()
+            if not groups or gap and text[groups[-1][0]:off[t - 1][1]].strip():
                 groups.append([a, t, 0, 0])
             groups[-1][2:] = t + 1, b
         words = []
@@ -94,7 +94,7 @@ class Engine:
             if c == b: continue
             share = sum(lp[t0 - 1:t1 - 1]) - (lb[t0 - 1] if t0 > 1 else 0) + lb[t1 - 1]
             toks = [[text[slice(*off[t])], -lp[t - 1] / LN2] for t in range(t0, t1)]
-            words.append(dict(s=c, e=b, t0=t0, t1=t1, bits=-share / LN2, rank=int(rk[t0 - 1]),
+            words.append(dict(s=c, e=a + len(text[a:b].rstrip()), t0=t0, t1=t1, bits=-share / LN2, rank=int(rk[t0 - 1]),
                               ent=en[t0 - 1], toks=toks))
         at = [w["s"] for w in words]  # a sentence starts at the word holding its first character
         cut = sorted({0, *(max(0, bisect(at, z.start) - 1) for z in s.seg.segment(text))}
