@@ -1,5 +1,5 @@
 // Dialogs: projects (pick, create, import), sharing (members, invites,
-// agents, irch) and the git remote.
+// agents, chatir) and the git remote.
 import { authClient } from './auth.js'
 import { plain } from './link.js'
 import { $, api, post, del, esc, el, toast, projName, P, choose, me, settings } from './util.js'
@@ -106,9 +106,9 @@ export async function showShare() {
   body.innerHTML = '<p class="empty">loading...</p>'
   modal('share')
   const org = authClient.organization.getFullOrganization({ query: { organizationSlug: projName } })
-  const [share, orgs, full, agents, codes, irch] = await Promise.all([api('/link'), api('/projects'),
+  const [share, orgs, full, agents, codes, chatir] = await Promise.all([api('/link'), api('/projects'),
     org.then(r => r.data, () => null), api(P('/agents')).catch(() => []), api(P('/join')).catch(() => []),
-    api(P('/irch')).catch(() => ({}))])
+    api(P('/chatir')).catch(() => ({}))])
   const owner = ['owner', 'admin'].includes(orgs.find(o => o.name === projName)?.role)
   // the hub's address: this page on the site's own hub (cxn.pub), else its link
   const site = plain || !share.link ? location.origin + location.pathname : share.link
@@ -143,14 +143,14 @@ export async function showShare() {
       <input id="agent-name" placeholder="agent name, e.g. claude" required><button class="go">add</button></form>
       <p class="hint">An agent works on this project only: reads and edits its text, and answers where it is
         @mentioned, in comments and the Discussion. Run it where Claude Code is installed.</p>` : ''}
-    <h4>irch</h4>
-    ${owner ? `<form id="irch-link" class="row"><input id="irch-url" placeholder="irch://open/…"
-      value="${esc(irch.link || '')}"><button class="go">${irch.link ? 'change' : 'link'}</button></form>
-      <p class="hint">The channel this project is discussed in: in irch, the channel's <i>Copy Link</i>. Only a
-        link: each person's irch opens it, if they are in that space; nothing is copied between them.</p>
-      ${irch.link ? '<button id="irch-invite">invite over irch</button>' : ''}`
-      : irch.link ? `<p class="hint"><a href="${esc(irch.link)}">Discuss in irch ↗</a></p>`
-      : '<p class="hint">No irch channel named for this project.</p>'}`
+    <h4>chatir</h4>
+    ${owner ? `<form id="chatir-link" class="row"><input id="chatir-url" placeholder="chatir://open/…"
+      value="${esc(chatir.link || '')}"><button class="go">${chatir.link ? 'change' : 'link'}</button></form>
+      <p class="hint">The channel this project is discussed in: in chatir, the channel's <i>Copy link</i>. Only a
+        link: each person's chatir opens it, if they are in that space; nothing is copied between them.</p>
+      ${chatir.link ? '<button id="chatir-invite">invite over chatir</button>' : ''}`
+      : chatir.link ? `<p class="hint"><a href="${esc(chatir.link)}">Discuss in chatir ↗</a></p>`
+      : '<p class="hint">No chatir channel named for this project.</p>'}`
   const on = (act, f) => { for (const b of body.querySelectorAll(`[data-${act}]`)) b.onclick = () => f(b.dataset[act]) }
   const then = r => r?.error ? alert(r.error) : showShare()
   on('remove', async id => confirm('Remove this collaborator? They lose access at once.') &&
@@ -162,15 +162,15 @@ export async function showShare() {
   on('agent', async a => confirm(`Remove @${a}? Its token stops working at once.`) &&
     then(await del(P('/agents/' + a))))
   if (!owner) return
-  $('irch-link').onsubmit = async e => {
-    e.preventDefault(); then(await api(P('/irch'), { method: 'PUT', body: JSON.stringify({ link: $('irch-url').value }),
+  $('chatir-link').onsubmit = async e => {
+    e.preventDefault(); then(await api(P('/chatir'), { method: 'PUT', body: JSON.stringify({ link: $('chatir-url').value }),
       headers: { 'content-type': 'application/json' } }))
   }
   // a join code, said in the project's channel: copied, and the channel opened
-  if ($('irch-invite')) $('irch-invite').onclick = async () => {
+  if ($('chatir-invite')) $('chatir-invite').onclick = async () => {
     const c = codes[0]?.code || (await post(P('/join'))).code
     await navigator.clipboard.writeText(`Join ${projName} on tydig: ${siteWith('join=' + c)}`)
-    toast('Copied: paste it in the channel.'); location.href = irch.link; showShare()
+    toast('Copied: paste it in the channel.'); location.href = chatir.link; showShare()
   }
   $('code-add').onclick = async () => then(await post(P('/join')))
   $('share-add').onsubmit = async e => {

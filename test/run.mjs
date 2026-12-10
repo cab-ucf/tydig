@@ -1,8 +1,8 @@
 // Each suite against fresh hubs with data of their own:
-//   node test/run.mjs [suite...]   (default: all but ui, link, irweb, lsp, sandbox, irch)
+//   node test/run.mjs [suite...]   (default: all but ui, link, irweb, lsp, sandbox, chatir)
 // ui and link need puppeteer, irweb iroh's Node binding (both installed into
 // .uitest/), link and irweb cargo and an iroh-relay on PATH, lsp tinymist,
-// sandbox rootless podman, irch irch (or TYDIG_IRCH).
+// sandbox rootless podman, chatir chatir (or TYDIG_CHATIR).
 import { spawn, execSync } from 'node:child_process'
 import { existsSync, mkdtempSync, openSync, rmSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,7 +19,7 @@ const ENV = {
   auth: { TYDIG_MAX_PROJECTS: '4' },
   import: { TYDIG_QUOTA_MB: '5' },
   ui: { TYDIG_PACKAGES: 'http://localhost:3998' },
-  irch: { TYDIG_IRCH: process.env.TYDIG_IRCH || 'irch' },
+  chatir: { TYDIG_CHATIR: process.env.TYDIG_CHATIR || 'chatir' },
 }
 ENV.irweb = ENV.link = { TYDIG_LINK: '1', TYDIG_PAGE: 'http://localhost:8099/app/', TYDIG_LINK_RELAY: 'http://localhost:3340' }
 const ALL = ['prose', 'egress', 'core', 'auth', 'signup', 'offline', 'prov', 'agent', 'template', 'import', 'assist', 'remote']

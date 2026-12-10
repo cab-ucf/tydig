@@ -229,12 +229,12 @@ export function renderComments(body) {
   read('comments')
 }
 
-// the project's irch channel, if it names one: a link, opened by your irch
-const irch = api(P('/irch')).then(r => r.link, () => null)
+// the project's chatir channel, if it names one: a link, opened by your chatir
+const chatir = api(P('/chatir')).then(r => r.link, () => null)
 export function renderChat(body) {
-  const list = chat.toArray(), out = el('a', { className: 'irch-link', hidden: true,
-    textContent: 'Discuss in irch ↗', title: "Opens the project's channel in your irch" })
-  irch.then(l => l && Object.assign(out, { href: l, hidden: false }))
+  const list = chat.toArray(), out = el('a', { className: 'chatir-link', hidden: true,
+    textContent: 'Discuss in chatir ↗', title: "Opens the project's channel in your chatir" })
+  chatir.then(l => l && Object.assign(out, { href: l, hidden: false }))
   body.replaceChildren(out, ...list.length ? [] : [el('p', { className: 'empty', textContent: 'Talk with everyone ' +
     'on this project. @name tells a person, or asks an agent member to do something.' })],
   ...list.map(message), composer(null, 'Message everyone'))

@@ -45,7 +45,7 @@ Promise.race([local.whenSynced, new Promise(r => setTimeout(r, 3000))]).then(() 
 // with the presence it renews every 15 s, tinymist and a link's iroh
 // endpoint close, so nothing keeps a radio awake. Back in sight, all connect
 // again and the CRDT merges what changed meanwhile. (Mentions reach phones
-// through irch, which irpush wakes.)
+// through chatir, which pushir wakes.)
 let quiet = false, soon
 const hush = () => {
   if (quiet) return
