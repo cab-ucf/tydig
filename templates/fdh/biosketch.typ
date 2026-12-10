@@ -1,5 +1,5 @@
-// Section 26 Q3: Biographical Sketch (NIH format, five pages max), one PDF for
-// all key personnel. Each person's bio: block is markup in grant.yaml.
+// Biographical Sketch (NIH format), one PDF for all key personnel. Each
+// person's bio: block is markup in grant.yaml.
 #import "/lib/fdh.typ": *
 #show: fdh
 #set page(margin: 0.75in)

@@ -1,7 +1,7 @@
-# One PDF per Bankhead-Coley attachment, in out/ (make, or make all). main.typ
-# holds Specific Aims, the Research/Project Plan and References together so
-# @citations resolve; each section() in it is cut into out/<key>.pdf. make full,
-# make budget: lib/grant.mk.
+# One PDF per attachment, in out/ (make, or make all). main.typ holds the
+# Specific Aims, the research plan and References together so @citations
+# resolve; each section() in it is cut into out/<key>.pdf. make full, make
+# budget: lib/grant.mk.
 TYPST := typst
 DOCS  := $(filter-out main checklist,$(basename $(wildcard *.typ)))
 DEPS  := grant.yaml budget.yaml package.yaml refs.bib $(wildcard lib/*.typ assets/*)

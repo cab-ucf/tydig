@@ -1,0 +1,90 @@
+# Every fact the application states more than once. Edit here, not in the .typ
+# files. The portal's text boxes read prose from the .typ files; the structured
+# attachments (work plan, budget, CVs, letters) read from here.
+title: A descriptive, general-audience project title
+program: Florida Cancer Innovation Fund
+foa: FY 2026-27           # one application per PI per fiscal year
+# one of: Rapid Translation; Consortium; Clinical Trials; High-Impact Pilot;
+# Integrated Cancer Care Innovations; Nutrition and Food-Based Cancer
+# Prevention; Generic Drug Repurposing
+category: High-Impact Pilot
+# FOA 5: Translational, Implementation, Clinical Trials, Direct Interventions,
+# Nonmetropolitan/Medically Underserved, Technology Transfer Feasibility, Novel
+# Treatments, Nutrition-Based Prevention, Generic Drug Repurposing
+priority: Translational Research
+cancer: Breast cancer
+years: 1                  # exactly 12 months; at most $2,000,000 (budget.yaml)
+keywords: [keyword one, keyword two, keyword three]
+
+institution:
+  name: University of Central Florida
+  department: Department of Example Sciences
+  address: 4000 Central Florida Blvd, Orlando, FL 32816
+  # s. 381.915(9)(b), F.S.: the criterion the institution meets (FOA 8)
+  eligibility: 9. biomedical research to cure cancer or improve patients' quality of life
+
+mechanism: { code: FCIF, modular: false, cap: { award: 2000000 } }
+
+# The first is the one Corresponding PI: an employee of the institution, a US
+# citizen or permanent resident. Then Co-PIs, collaborators and consultants:
+# each needs a CV, resume or biosketch.
+investigators:
+  - name: Jane Doe
+    degrees: PhD
+    title: Assistant Professor
+    role: Principal Investigator
+    email: jane.doe@example.edu
+    duties: builds and calibrates the model.
+    bio: |
+      == A. Personal Statement
+      #todo[one paragraph]
+      == B. Positions and Honors
+      #todo[list]
+      == C. Contributions to Science
+      #todo[list]
+  - name: John Roe
+    degrees: MD
+    title: Associate Professor
+    role: Co-Principal Investigator
+    duties: leads the clinical work.
+
+aims:
+  - title: First aim
+    summary: What the first aim establishes within six months.
+  - title: Second aim
+    summary: What the second aim establishes by month twelve.
+
+workplan:
+  period: 12 months
+  summary: Two or three sentences on what the project does and who benefits.
+  goal: The overarching goal this project achieves in twelve months.
+  objectives:
+    - First measurable objective by month 6.
+    - Second measurable objective by month 12.
+  years:
+    - year: 1
+      strategies:
+        - title: First strategy
+          activities:
+            - { label: "Activity 1.1: do the thing",
+                measure: "Target 2 of 2", party: "J. Doe (PI)", date: "Month 3" }
+
+# FOA 7: quantifiable outcomes, each a number by the end of the 12 months
+metrics:
+  - { category: Publications, target: "2 peer-reviewed manuscripts submitted" }
+  - { category: Follow-on Funding, target: "1 NIH R01 application submitted" }
+  - { category: Clinical Implementation, target: "patients or facilities reached" }
+  - { category: Collaboration, target: "1 new partner formalized" }
+
+# Long-term goals: the applications this project leads to, and when
+followon:
+  - { funder: NIH NCI, mechanism: R01, date: "Month 10" }
+
+letters:
+  - name: Example Partner
+    title: Chief Medical Officer
+    institution: Example Health System
+    date: December 1, 2026
+    body: |
+      I write in support of "#G.title". #todo[what the partner commits from
+      day one: patients, sites, data, adoption of the results]

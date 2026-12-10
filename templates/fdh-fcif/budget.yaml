@@ -1,0 +1,15 @@
+# Budget inputs; lib/budget.typ computes every total. One 12-month year, not a
+# fiscal one. Indirect costs are capped at 15% and count toward the $2,000,000.
+# category: equipment over $5,000 needs the Department's approval; subaward
+# needs its narrative (why this vendor alone) and pre-approval.
+rates:
+  fringe: 0.34    # faculty default; staff set their own below
+  fa: 0.15        # indirect, at most 15%
+  raise: 0
+personnel:        # base salary, then calendar months of effort
+  - { name: Jane Doe, salary: 150000, months: [1.2], fringe: 0.34 }
+  - { name: John Roe, salary: 250000, months: [0.6], fringe: 0.30 }
+  - { name: Postdoctoral associate (TBN), salary: 63480, months: [12], fringe: 0.23 }
+other:
+  - { item: Supplies, cost: [40000] }
+  - { item: Travel (in state), cost: [2000] }

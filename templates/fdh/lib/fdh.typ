@@ -1,7 +1,7 @@
-// Florida DOH Bankhead-Coley format. PeerNet imposes no page or font rule on
-// the online text boxes; the uploaded attachments (work plan, figures,
-// bibliography, biosketch, budget) are what this formats. US letter, 11 pt,
-// Libertinus Serif (built into Typst, so the container needs no font install).
+// Florida DOH cancer research format (Bankhead-Coley, the Cancer Innovation
+// Fund). No page or font rule binds the online text boxes; the uploaded
+// attachments are what this formats. US letter, 11 pt, Libertinus Serif
+// (built into Typst, so the container needs no font install).
 #import "/lib/grant.typ": *
 #import "/lib/brand.typ": accent, primary
 
