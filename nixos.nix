@@ -10,7 +10,7 @@ let
   cfg = config.services.tydig;
   at = ''
     cd /var/lib/tydig; export PATH=/run/wrappers/bin:/run/current-system/sw/bin:$PATH
-    export XDG_RUNTIME_DIR=/run/user/$(id -u) TYDIG_DATA=/var/lib/tydig/data
+    export HOME=/var/lib/tydig XDG_RUNTIME_DIR=/run/user/$(id -u) TYDIG_DATA=/var/lib/tydig/data
     export TYDIG_PODMAN_SOCK=/run/user/$(id -u)/podman/podman.sock
   '';
   # the image of the version the link page runs (offline: the last), pulled
