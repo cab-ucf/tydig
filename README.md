@@ -24,7 +24,8 @@ The water was #if R.T1 > R.T2 [cooling] else [heating].
 - Every project a git repo; post-quantum signed checkpoints.
 - Grant templates; journal and poster templates from Typst Universe.
 - Citations checked at the source, Word export.
-- Spreadsheets (.xlsx) edited in place with IronCalc, live for everyone.
+- Spreadsheets (.xlsx) edited in place with IronCalc, live for everyone;
+  Typst reads their values (lib/xlsx.typ), so the PDF follows each edit.
 - Agents over MCP, ghost text, a surprise overlay.
 - [chatir](https://github.com/cablab-ucf/chatir), linked, never mirrored: a
   project names its channel, and your @mentions reach your phone there.

@@ -6,7 +6,8 @@ import { init, IronCalc, Model, darkThemeVariables } from '@ironcalc/workbook'
 import '@ironcalc/workbook/style.css'
 import { unzipSync, zipSync } from 'fflate'
 import { provider } from './doc.js'
-import { el, esc, rawUrl, theme, toast } from './util.js'
+import { disk } from './tree.js'
+import { el, esc, P, rawUrl, theme, toast } from './util.js'
 
 const ready = init()
 // read as Excel reads it: openpyxl's empty styled cell, <c t="n"></c>, is
@@ -23,6 +24,19 @@ const excel = b => {
 }
 const b64 = u => btoa(Array.from(u, c => String.fromCharCode(c)).join(''))
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
+// the hub turns writes and builds away while a build runs: try again shortly
+const retry = async (f, n = 30) => {
+  for (let r; ; await new Promise(o => setTimeout(o, 1000)))
+    if (!(r = await f().catch(() => null)) || r.status < 409 || !n--) return r
+}
+// a budget workbook, saved, is read back into budget.yaml, and so the PDF
+const BUDGET = /^(out\/budget|docs\/budget-filled)\.xlsx$/
+async function reimport() {
+  const r = await retry(() => fetch(`/api${P('/build/budget-import')}`,
+    { method: 'POST' })), o = await r?.json().catch(() => null) ?? {}
+  const say = (o.output || o.error || 'budget-import did not run').trim()
+  toast(esc(say.split('\n').pop()), !!o.ok)
+}
 
 export async function sheet(p, bytes) {
   await ready
@@ -34,8 +48,9 @@ export async function sheet(p, bytes) {
     themeVariables: theme() === 'light' ? undefined : darkThemeVariables }))
   const save = async () => {
     t = null
-    const r = await fetch(rawUrl(p), { method: 'PUT', body: m.toXlsx() }).catch(() => null)
-    if (!r?.ok) toast(`${esc(p)} not saved: ${r ? r.status : 'the hub did not answer'}`, false)
+    const r = await retry(() => fetch(rawUrl(p), { method: 'PUT', body: m.toXlsx() }))
+    if (!r?.ok) return toast(`${esc(p)} not saved: ${r ? r.status : 'the hub did not answer'}`, false)
+    if (BUDGET.test(p) && disk.some(f => f.path === 'budget-excel.yaml')) reimport()
   }
   const got = ({ payload }) => {
     try { var x = JSON.parse(payload) } catch { return }
