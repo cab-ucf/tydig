@@ -19,7 +19,7 @@ import * as agents from './agents.mjs'
 import * as assist from './assist.mjs'
 import * as link from './link.mjs'
 import * as packages from './packages.mjs'
-import * as irch from './irch.mjs'
+import * as chatir from './chatir.mjs'
 
 const PORT = Number(process.env.PORT || 3000)
 const app = express().disable('x-powered-by')
@@ -76,7 +76,7 @@ app.use('/api', async (req, res, next) => {
   req.user = s.user; next()
 }, express.json({ type: r => r.is('json') && !/^\/p\/[^/]+\/(raw|import)\//.test(r.path) })) // a .json uploaded is a file
 app.get('/api/me', (req, res) => res.json({ id: req.user.id, name: req.user.name, email: req.user.email }))
-app.use('/api/irch-notify', irch.notify)
+app.use('/api/chatir-notify', chatir.notify)
 // invitations to this address, asked about in the app: an account made
 // without the invite link (or before it) would never see them otherwise.
 // Where the hub mails, only to an address confirmed: else it is sent the
@@ -146,7 +146,7 @@ app.use('/api/p/:proj', (req, res, next) => {
   req.org = access(req.user.id, req.params.proj)
   req.org ? next() : res.status(403).json({ error: 'you do not have access to this project' })
 }, p)
-for (const m of [files, build, history, remote, templates, agents, assist, irch]) p.use(m.router)
+for (const m of [files, build, history, remote, templates, agents, assist, chatir]) p.use(m.router)
 
 // sharing: a verified account joins at once; any other address is invited,
 // so whoever signed up as it unverified needs the invite link too

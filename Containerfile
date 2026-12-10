@@ -35,14 +35,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && rm -rf /tmp/* && podman --version \
  && git config --system user.email collab@localhost && git config --system user.name tydig \
  && git config --system --add safe.directory '*'
-# irch, which mirrors a Discussion with a channel (server/irch.mjs)
-ARG IRCH=0.0.15
-ARG IRCH_amd64=de1dc819cbe9a2680cb1c9c40af0cabf53735faf236a3b9a7823f5a69edba8c2
-ARG IRCH_arm64=aeed132bfc72b80b7213a8ca20dcf22b637c47d6e37d1eda1822d8aff78e5380
-RUN a=$(dpkg --print-architecture) && eval sha=\$IRCH_$a \
+# chatir, which tells people of their @mentions (server/chatir.mjs)
+ARG CHATIR=0.4.15
+ARG CHATIR_amd64=26c08afabc85b90892c07dc2707c9d86325b6913496d8ab24ddeb57b12c4257b
+ARG CHATIR_arm64=0a98ee2b61e36d680224d553e41bdf54d26499348f16fc2e9bf81cc293e572e1
+RUN a=$(dpkg --print-architecture) && eval sha=\$CHATIR_$a \
  && m=$([ "$a" = arm64 ] && echo aarch64 || echo x86_64) \
- && curl -fsSL -o /usr/local/bin/irch https://github.com/cab-ucf/irch/releases/download/v$IRCH/irch-$m-unknown-linux-musl \
- && echo "$sha  /usr/local/bin/irch" | sha256sum -c - && chmod 755 /usr/local/bin/irch && irch --version
+ && curl -fsSL -o /usr/local/bin/chatir https://github.com/cablab-ucf/chatir/releases/download/v$CHATIR/chatir-$m-unknown-linux-musl \
+ && echo "$sha  /usr/local/bin/chatir" | sha256sum -c - && chmod 755 /usr/local/bin/chatir && chatir --version
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY server/package.json server/
@@ -55,7 +55,7 @@ COPY sandbox/ buildctx/sandbox/
 COPY fonts/ buildctx/fonts/
 COPY --from=client /app/client/dist/ client/dist/
 COPY --from=link /link/target/release/tydig-link /usr/local/bin/
-ENV NODE_ENV=production PORT=3000 TYDIG_IRCH=/usr/local/bin/irch
+ENV NODE_ENV=production PORT=3000 TYDIG_CHATIR=/usr/local/bin/chatir
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s CMD curl -fs localhost:3000/api/auth-config >/dev/null
 ENTRYPOINT ["/usr/bin/tini", "--"]

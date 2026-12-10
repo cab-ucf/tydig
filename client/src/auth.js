@@ -37,16 +37,16 @@ export async function changeName() {
   const { error } = await authClient.updateUser({ name })
   error ? alert(error.message) : location.reload()
 }
-// your @mentions, told in an irch space of yours (server/irch.mjs)
-export async function irchNotify() {
-  const r = await fetch('/api/irch-notify').then(r => r.json()).catch(() => ({}))
-  if (!r.on) return alert('This hub runs no irch (TYDIG_IRCH).')
-  if (r.where) return confirm(`Your @mentions go to ${r.where} in irch. Stop?`) &&
-    fetch('/api/irch-notify', { method: 'DELETE' }).then(() => alert('Stopped.'))
-  const code = prompt('Your @mentions, on your phone through irch: in irch, make a space just for you ' +
-    '(+ › Create my own), then Invite People, and paste its code here:')?.trim()
+// your @mentions, told in a chatir space of yours (server/chatir.mjs)
+export async function chatirNotify() {
+  const r = await fetch('/api/chatir-notify').then(r => r.json()).catch(() => ({}))
+  if (!r.on) return alert('This hub runs no chatir (TYDIG_CHATIR).')
+  if (r.where) return confirm(`Your @mentions go to ${r.where} in chatir. Stop?`) &&
+    fetch('/api/chatir-notify', { method: 'DELETE' }).then(() => alert('Stopped.'))
+  const code = prompt('Your @mentions, on your phone through chatir: in chatir, make a space just for you ' +
+    '(+ › Create), then Invite people, and paste its code here:')?.trim()
   if (!code) return
-  const res = await fetch('/api/irch-notify', { method: 'POST', headers: { 'content-type': 'application/json' },
+  const res = await fetch('/api/chatir-notify', { method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ code }) }).then(r => r.json())
   alert(res.error || `Done: your @mentions go to ${res.where}.`)
 }

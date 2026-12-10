@@ -25,7 +25,7 @@ The water was #if R.T1 > R.T2 [cooling] else [heating].
 - Grant templates; journal and poster templates from Typst Universe.
 - Citations checked at the source, Word export.
 - Agents over MCP, ghost text, a surprise overlay.
-- [irch](https://github.com/cab-ucf/irch), linked, never mirrored: a
+- [chatir](https://github.com/cablab-ucf/chatir), linked, never mirrored: a
   project names its channel, and your @mentions reach your phone there.
 
 | where | what |
@@ -46,7 +46,7 @@ or "cxn.pub, code tidy ruby otter"), remembers it, and opens exactly the page
 a browser would; `tydig://<any of those>` links open it too. Links off the hub
 open in the browser; downloads go to Downloads. Out of sight a while, the
 page (here or in a browser) drops its connections; @mentions reach phones
-through irch. Builds: `app.yml`, or in `app/` (cargo install tauri-cli):
+through chatir. Builds: `app.yml`, or in `app/` (cargo install tauri-cli):
 
 ```sh
 cargo run                                   # try it (Linux: libwebkit2gtk-4.1-dev)

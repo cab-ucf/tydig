@@ -1,7 +1,9 @@
-// irch (github.com/cab-ucf/irch), linked, never mirrored: each keeps its own
-// members and keys. A project names the irch channel it is discussed in (a
-// link each person's irch opens), and whoever asks hears of their @mentions
-// in an irch space of their own, through `irch --api` (TYDIG_IRCH).
+// chatir (github.com/cablab-ucf/chatir), linked, never mirrored: each keeps
+// its own members and keys. A project names the chatir channel it is
+// discussed in (a link each person's chatir opens), and whoever asks hears of
+// their @mentions in a chatir space of their own, through `chatir --api`
+// (TYDIG_CHATIR). Nothing of irch's carries over: its identity (.irch/), the
+// spaces people named under it, a project's irch:// link (read as none).
 import express from 'express'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -12,31 +14,35 @@ import { HUB, hubFile, opened, readJson as read, writeJson as write } from './st
 import { admin, db, TRUSTED } from './auth.mjs'
 
 // ---- a project's channel: only a link ----
-const LINK = /^irch:\/\/open\/[0-9a-f]{64}\/[0-9a-f]{16}$/
+const LINK = /^chatir:\/\/open\/[0-9a-f]{64}\/[0-9a-f]{16}$/
 const linkOf = n => hubFile(n, 'irch.json')
 export const router = express.Router({ mergeParams: true })
-router.get('/irch', (req, res) => res.json({ link: read(linkOf(req.params.proj))?.link ?? null }))
-router.put('/irch', admin, (req, res) => {
+router.get('/chatir', (req, res) => {
+  const link = read(linkOf(req.params.proj))?.link
+  res.json({ link: LINK.test(link) ? link : null })
+})
+router.put('/chatir', admin, (req, res) => {
   const link = String(req.body?.link || '').trim()
-  if (link && !LINK.test(link)) return res.status(400).json({ error: "a channel's link, from irch: Copy Link" })
+  if (link && !LINK.test(link)) return res.status(400).json({ error: "a channel's link, from chatir: Copy link" })
   link ? write(linkOf(req.params.proj), { link }) : rmSync(linkOf(req.params.proj), { force: true })
   res.json({ link: link || null })
 })
 
-// ---- the hub's irch, which tells people of their mentions ----
+// ---- the hub's chatir, which tells people of their mentions ----
 let up = false, seq = 0
-const wait = new Map(), warn = e => console.warn('irch:', e.message)
-const irch = process.env.TYDIG_IRCH && spawn(process.env.TYDIG_IRCH,
-  ['--api', '--dir', path.join(HUB, '.irch'), '--name', 'tydig'], { stdio: ['pipe', 'pipe', 'inherit'] })
+const wait = new Map(), warn = e => console.warn('chatir:', e.message)
+const bin = process.env.TYDIG_CHATIR || process.env.TYDIG_IRCH
+const chatir = bin && spawn(bin,
+  ['--api', '--dir', path.join(HUB, '.chatir'), '--name', 'tydig'], { stdio: ['pipe', 'pipe', 'inherit'] })
 const call = (cmd, a) => new Promise((ok, no) => {
-  if (!irch?.pid || irch.exitCode != null) return no(new Error('no irch on this hub (TYDIG_IRCH)'))
-  wait.set(++seq, [ok, no]); irch.stdin.write(JSON.stringify({ id: seq, cmd, ...a }) + '\n')
+  if (!chatir?.pid || chatir.exitCode != null) return no(new Error('no chatir on this hub (TYDIG_CHATIR)'))
+  wait.set(++seq, [ok, no]); chatir.stdin.write(JSON.stringify({ id: seq, cmd, ...a }) + '\n')
 })
-if (irch) {
+if (chatir) {
   const down = e => { up = false; wait.forEach(([, no]) => no(e)); wait.clear() }
-  irch.on('error', e => (warn(e), down(e))).on('exit', () => down(new Error('irch stopped')))
-  irch.stdin.on('error', () => {})
-  createInterface({ input: irch.stdout }).on('line', l => {
+  chatir.on('error', e => (warn(e), down(e))).on('exit', () => down(new Error('chatir stopped')))
+  chatir.stdin.on('error', () => {})
+  createInterface({ input: chatir.stdout }).on('line', l => {
     let m; try { m = JSON.parse(l) } catch { return }
     const [ok, no] = wait.get(m.id) || []
     wait.delete(m.id); 'err' in m ? no?.(new Error(m.err)) : ok?.(m.ok)
@@ -45,7 +51,7 @@ if (irch) {
 }
 
 // person -> { space, channel, where }: a space of theirs, which the hub joined
-const PEOPLE = path.join(HUB, '.irch-people.json')
+const PEOPLE = path.join(HUB, '.chatir-people.json')
 const people = read(PEOPLE) || {}
 export const notify = express.Router()
 notify.get('/', (req, res) => res.json({ on: up, where: people[req.user.id]?.where ?? null }))
