@@ -7,7 +7,6 @@ category: Emerging Therapeutics and Technologies
 focus: Prevention and Treatment
 priority: Reduction of mortality and morbidity
 cancer: Breast cancer
-funding: 500000           # total requested, dollars
 years: 4                  # fiscal years in budget.yaml
 keywords: [keyword one, keyword two, keyword three]
 

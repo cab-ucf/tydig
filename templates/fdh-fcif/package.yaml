@@ -1,0 +1,16 @@
+# Every component an FCIF application needs (FOA 10), in the portal's order.
+# file: built here (out/) or uploaded (docs/); none = an online form. The
+# Checklist panel and `make full` read this.
+items:
+  - { id: summary, name: General Audience Abstract, file: out/summary.pdf }
+  - { id: abstract, name: Scientific Abstract, file: out/abstract.pdf }
+  - { id: aims, name: Specific Aims, file: out/aims.pdf }
+  - { id: strategy, name: Research Strategy, file: out/strategy.pdf }
+  - { id: goals, name: Long-term Goals and Return on Investment, file: out/goals.pdf }
+  - { id: references, name: References Cited, file: out/references.pdf }
+  - { id: budget, name: 12-month Budget and Narrative, file: out/budget.pdf }
+  - { id: personnel, name: "Key Personnel, Collaborators, and Consultants", from: the portal's list }
+  - { id: biosketch, name: "CV, Resume or Biosketch, each person", file: out/biosketch.pdf }
+  - { id: letters, name: Letters of Support, file: out/letters.pdf }
+  - { id: workplan, name: 12-month Work Plan and Success Metrics, file: out/workplan.pdf }
+  - { id: regulatory, name: Regulatory Approvals, file: out/regulatory.pdf, when: applicable }
