@@ -109,8 +109,9 @@ const countWords = () => { // the prose, not the markup
   const src = path?.endsWith('.typ') && view?.state.doc.toString()
   $('wordcount').textContent = src ? `${(prose(src).text.match(/[\p{L}\p{N}']+/gu) || []).length} words` : ''
 }
+let off = null // the open spreadsheet's, when it closes
 const show = (state, ...dom) => {
-  view?.destroy()
+  view?.destroy(); off?.(); off = null
   $('cm').replaceChildren(...dom); $('filepath').textContent = path || ''
   view = state && new EditorView({ state, parent: $('cm') })
   countWords(); renderTree(); fileTags()
@@ -170,13 +171,19 @@ export async function openFile(p) {
 }
 
 // Files outside the CRDT: build output as read-only text, an image as itself,
-// a PDF in a tab; anything else is downloaded. (Never a blob: page: an
+// a spreadsheet in IronCalc (sheet.js), a PDF in a tab; anything else is downloaded. (Never a blob: page: an
 // uploaded .svg or .html would run in this origin.)
 async function openDisk(p) {
   const my = ++opening, r = await fetch(rawUrl(p))
   if (!r.ok) return alert(`${p}: ${r.status}`)
   const blob = await r.blob(), text = isImg(p) ? null : await asText(blob), pdf = /\.pdf$/i.test(p)
   if (my !== opening) return
+  if (/\.xlsx$/i.test(p)) try {
+    const s = await (await import('./sheet.js')).sheet(p, await blob.arrayBuffer())
+    if (my !== opening) return s.close()
+    path = p; show(null, s.dom); off = s.close
+    return
+  } catch (e) { console.warn(`${p} in IronCalc:`, e) }
   // text that reached the disk some other way (a shell, git, an older hub) joins the CRDT
   if (text != null && editable(p)) { files.set(p, new Y.Text(text)); return openFile(p) }
   if (pdf || text == null && !isImg(p))

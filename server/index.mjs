@@ -227,6 +227,8 @@ hocuspocus.configure({
     return { user: { id: r.user.id, name: r.user.name, email: r.user.email } }
   },
   onChange: ({ documentName: n, context: c }) => edited(n, c.user),
+  // a spreadsheet's edits, to the others with the project open (sheet.js)
+  onStateless: ({ connection: c, document: d, payload }) => d.broadcastStateless(payload, x => x !== c),
 })
 const server = app.listen(PORT, () => {
   console.log(`tydig on :${PORT}, data in ${DATA}; open ${TRUSTED[0]}`)

@@ -151,7 +151,7 @@ async function fetchPackage(k) {
 // from the file naming it: image("fig/a.svg") in lib/x.typ reads lib/fig/a.svg.
 const normPath = p => p.split('/')
   .reduce((a, s) => s === '..' ? a.slice(0, -1) : s && s !== '.' ? [...a, s] : a, []).join('/')
-const READS = /\b(?:(?:image|json|csv|yaml|toml|xml|read)\(\s*"([^"@][^"]*)"\s*[,)]|(?:include|import)\s+"([^"@][^"]*)")/g
+const READS = /\b(?:(?:image|json|csv|yaml|toml|xml|read|plugin)\(\s*"([^"@][^"]*)"\s*[,)]|(?:include|import)\s+"([^"@][^"]*)")/g
 function missing() {
   const here = new Set([...files.keys(), ...disk.map(f => f.path)]), out = new Map()
   for (const [p, t] of files) {

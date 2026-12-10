@@ -67,6 +67,11 @@ dev:
 test *suites:
     npm i && node test/run.mjs {{suites}}
 
+# the grants' xlsx reader (lib/xlsx.typ's Typst plugin), from xlsx/
+xlsx:
+    cd xlsx && cargo build --release --target wasm32-unknown-unknown
+    cp xlsx/target/wasm32-unknown-unknown/release/xlsx.wasm templates/grant/lib/
+
 [private]
 here:
     @[ "{{nixos}}" != y ] || { echo "NixOS runs this machine's hub: systemctl status tydig," \

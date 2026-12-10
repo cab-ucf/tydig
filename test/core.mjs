@@ -71,6 +71,10 @@ await sleep(1500)
 const fA = A.getMap('files'), fB = B.getMap('files')
 
 check('template loaded into Y map', fA.has('main.typ') && fA.has('scripts/analysis.py') && fA.has('Makefile'))
+const heard = [A, B].map(d => { const h = []; d.provider.on('stateless', e => h.push(e.payload)); return h })
+A.provider.sendStateless('{"sheet":"b.xlsx","d":"AA=="}'); await sleep(500)
+check("a spreadsheet's edit reaches the others with it open, not its sender (sheet.js)",
+  !heard[0].length && heard[1][0] === '{"sheet":"b.xlsx","d":"AA=="}')
 check('any text file is in the CRDT (Containerfile, .svg), a binary is not',
   fA.has('Containerfile') && fA.has('logo.svg') && !fA.has('blob.bin'))
 // a folder removed on the hub's disk (rm -r) leaves every editor
@@ -197,6 +201,13 @@ else {
     'data/nih-r21/out/budget.xlsx', 'A12', 'J12', 'D12', 'G12', 'D20', 'B3']).toString())
   check("in UCF's own workbook: 9-month salaries, FTE, a year 3 only if the grant has one, its title", ucf[0] ===
     'PI: Ada Lovelace' && ucf[1] === 90000 && ucf[2] === 2.4 && /\*0\*/.test(ucf[3]) && ucf[4] === 1 && /\w/.test(ucf[5]))
+  ;(await import('node:fs')).writeFileSync('data/nih-r21/out/xl.typ', '#import "../lib/xlsx.typ": *\n' +
+    '#let w = xlsx(read("budget.xlsx", encoding: none))\n' +
+    '#metadata(("A12", "J12", "E62").map(c => cell(w, "\'PI 1 Name\'!" + c)))<x>')
+  const tv = JSON.parse(sh('typst', ['query', '--root', 'data/nih-r21', 'data/nih-r21/out/xl.typ',
+    '<x>', '--field', 'value', '--one']).toString())
+  check('Typst reads a workbook (lib/xlsx.typ), none where nothing computed a formula',
+    tv[0] === 'PI: Ada Lovelace' && tv[1] === 90000 && tv[2] === null)
   for (const t of ['nih-r25-sepa', 'nsf-cmi-goali', 'nih-r35-esi', 'nih-r35-established', 'nsf-eager', 'nsf-aidatasets-impact',
     'nsf-aidatasets-planning', 'nsf-cmmi', 'nsf-cmi-research', 'whitepaper-heilmeier', 'whitepaper-dod', 'whitepaper-concept', 'arpah-1cure', 'arpah-ehi', 'fdh-bankcoley', 'fdh-fcif']) {
     const r = await api(`/p/${t}/build/full`, { method: 'POST' })
