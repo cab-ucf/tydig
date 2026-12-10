@@ -216,6 +216,7 @@ body.no-tree #tree-pane { display: none; }
 #zoom-pct { min-width: 3.2rem; justify-content: center; font-variant-numeric: tabular-nums; }
 #cm { flex: 1; min-height: 0; overflow: auto; background: var(--editor); }
 .disk-img { display: block; max-width: 100%; margin: 1rem auto; background: #fff; }
+.sheet { height: 100%; }
 /* a hairline to see, a wider strip to grab */
 #split { flex: none; width: 7px; margin: 0 -3px; z-index: 2; cursor: col-resize; touch-action: none;
   background: linear-gradient(var(--ink-3), var(--ink-3)) center / 1px 100% no-repeat; }

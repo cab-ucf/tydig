@@ -10,8 +10,9 @@ out/budget.xlsx: grant.yaml budget.yaml lib/budget.typ lib/budget_xlsx.py \
   $(wildcard budget-excel.yaml docs/*.xlsx)
 	TYPST=$(TYPST) python3 lib/budget_xlsx.py
 
-# a filled-in workbook (upload it as docs/budget-filled.xlsx) back into budget.yaml
-FILLED ?= docs/budget-filled.xlsx
+# a filled-in workbook back into budget.yaml: one uploaded as
+# docs/budget-filled.xlsx, else out/budget.xlsx as edited here
+FILLED ?= $(firstword $(wildcard docs/budget-filled.xlsx) out/budget.xlsx)
 budget-import:
 	TYPST=$(TYPST) python3 lib/budget_xlsx.py import $(FILLED)
 

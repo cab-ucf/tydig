@@ -28,7 +28,9 @@ const fonts = {
 // build run from a hub and from the static site
 export default defineConfig({
   plugins: [wasm()],
-  resolve: { alias: { '@brand': `${import.meta.dirname}/brands/${process.env.TYDIG_BRAND || 'tydig'}` } },
+  // IronCalc's workbook, on the engine that also reads and writes xlsx (sheet.js)
+  resolve: { alias: [{ find: '@brand', replacement: `${import.meta.dirname}/brands/${process.env.TYDIG_BRAND || 'tydig'}` },
+    { find: /^@ironcalc\/wasm$/, replacement: '@ironcalc/wasm-xlsx' }] },
   base: './',
   build: { target: 'esnext' },
   worker: { format: 'es', plugins: () => [wasm(), fonts] }, // typst.worker.js

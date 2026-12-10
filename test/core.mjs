@@ -71,6 +71,10 @@ await sleep(1500)
 const fA = A.getMap('files'), fB = B.getMap('files')
 
 check('template loaded into Y map', fA.has('main.typ') && fA.has('scripts/analysis.py') && fA.has('Makefile'))
+const heard = [A, B].map(d => { const h = []; d.provider.on('stateless', e => h.push(e.payload)); return h })
+A.provider.sendStateless('{"sheet":"b.xlsx","d":"AA=="}'); await sleep(500)
+check("a spreadsheet's edit reaches the others with it open, not its sender (sheet.js)",
+  !heard[0].length && heard[1][0] === '{"sheet":"b.xlsx","d":"AA=="}')
 check('any text file is in the CRDT (Containerfile, .svg), a binary is not',
   fA.has('Containerfile') && fA.has('logo.svg') && !fA.has('blob.bin'))
 // a folder removed on the hub's disk (rm -r) leaves every editor

@@ -3,7 +3,8 @@
 # where budget.yaml goes in it.
 #   make budget          budget.yaml into a copy, out/budget.xlsx; the
 #                        workbook's own formulas compute the totals
-#   make budget-import   a filled-in one (docs/budget-filled.xlsx) back into
+#   make budget-import   out/budget.xlsx as edited in tydig (or one filled in
+#                        Excel, uploaded as docs/budget-filled.xlsx) back into
 #                        budget.yaml, saying where its totals and tydig's disagree
 # Rows by role: the first person is the PI; then role: co-pi (in order), and
 # postdoc, grad, undergrad, ops (or a name that starts so). Its lines by
