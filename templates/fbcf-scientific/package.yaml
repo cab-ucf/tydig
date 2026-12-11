@@ -1,0 +1,13 @@
+# Every component an FBCF application needs. file: built here (out/) or
+# uploaded (docs/); none = an online ProposalCentral field. The Checklist
+# panel and `make full` read this. Limits are unconfirmed: see CLAUDE.md.
+items:
+  - { id: loi, name: "Letter of Intent (ProposalCentral)", file: out/loi.pdf }
+  - { id: narrative, name: "Research Narrative", file: out/narrative.pdf }
+  - { id: summary, name: "Lay Abstract", file: out/summary.pdf }
+  - { id: aims, name: "Specific Aims", file: out/aims.pdf }
+  - { id: strategy, name: "Research Strategy", file: out/strategy.pdf }
+  - { id: figures, name: "Figures and Tables", file: out/figures.pdf }
+  - { id: references, name: "References Cited", file: out/references.pdf }
+  - { id: budget, name: "Budget and Narrative", file: out/budget.pdf }
+  - { id: biosketch, name: "Biographical Sketches", file: out/biosketch.pdf }

@@ -16,9 +16,9 @@ const nih = async t => (await api(`/projects/${t}`, { method: 'POST', headers: {
   body: JSON.stringify({ template: t, brand: 'ucf' }) }), (await api(`/p/${t}/files`)).map(f => f.path))
 const made = []; for (const t of ['nih-r21', 'nih-r03', 'nih-r25-sepa', 'nsf-cmi-goali', 'nih-r35-esi', 'nih-r35-established',
   'nsf-eager', 'nsf-aidatasets-impact', 'nsf-aidatasets-planning', 'nsf-cmmi', 'nsf-cmi-research', 'whitepaper-heilmeier', 'whitepaper-dod',
-  'whitepaper-concept', 'arpah-1cure', 'arpah-ehi', 'fdh-bankcoley', 'fdh-fcif'])
+  'whitepaper-concept', 'arpah-1cure', 'arpah-ehi', 'fdh-bankcoley', 'fdh-fcif', 'fbcf-scientific'])
   made.push(await nih(t))
-const [r21, r03, sepa, goali, esi, mira, eager, aid, plan, cmmi, cmi, heil, dod, concept, cure, ehi, bc, fcif] = made
+const [r21, r03, sepa, goali, esi, mira, eager, aid, plan, cmmi, cmi, heil, dod, concept, cure, ehi, bc, fcif, fbcf] = made
 const { readFileSync: get } = await import('node:fs')
 check('templates are listed, report first, brands apart', (await api('/templates')).templates[0] === 'report' &&
   (await api('/templates')).brands.includes('ucf'))
@@ -65,6 +65,9 @@ check('Florida DOH: Bankhead-Coley and the Cancer Innovation Fund on one layer, 
   [bc, fcif].every(f => ['lib/fdh.typ', 'workplan.typ', 'biosketch.typ'].every(x => f.includes(x))) &&
   ['letters.typ', 'regulatory.typ', 'budget.typ'].every(f => fcif.includes(f)) && !fcif.includes('coi.typ') &&
   /^years: 1 /m.test(yml('fdh-fcif')) && /award: 2000000/.test(yml('fdh-fcif')) && !(await api('/templates')).templates.includes('fdh'))
+check('FBCF: the LOI, the criterion block and one $100,000 year',
+  ['loi.typ', 'lib/fbcf.typ', 'lib/format.typ', 'biosketch.typ'].every(f => fbcf.includes(f)) &&
+  /^years: 1/m.test(yml('fbcf-scientific')) && /year: 100000/.test(yml('fbcf-scientific')))
 
 const A = mk(), B = mk()
 await sleep(1500)
@@ -209,7 +212,7 @@ else {
   check('Typst reads a workbook (lib/xlsx.typ), none where nothing computed a formula',
     tv[0] === 'PI: Ada Lovelace' && tv[1] === 90000 && tv[2] === null)
   for (const t of ['nih-r25-sepa', 'nsf-cmi-goali', 'nih-r35-esi', 'nih-r35-established', 'nsf-eager', 'nsf-aidatasets-impact',
-    'nsf-aidatasets-planning', 'nsf-cmmi', 'nsf-cmi-research', 'whitepaper-heilmeier', 'whitepaper-dod', 'whitepaper-concept', 'arpah-1cure', 'arpah-ehi', 'fdh-bankcoley', 'fdh-fcif']) {
+    'nsf-aidatasets-planning', 'nsf-cmmi', 'nsf-cmi-research', 'whitepaper-heilmeier', 'whitepaper-dod', 'whitepaper-concept', 'arpah-1cure', 'arpah-ehi', 'fdh-bankcoley', 'fdh-fcif', 'fbcf-scientific']) {
     const r = await api(`/p/${t}/build/full`, { method: 'POST' })
     check(`${t}: every attachment builds and the whole application assembles`, r.ok && /out\/full\.pdf/.test(r.output) && !/error/i.test(r.output))
   }
