@@ -1,0 +1,52 @@
+# Every fact the application states more than once. Edit here, not in the
+# .typ files.
+title: "ACRONYM: what it stands for, in the disease"
+short: ACRONYM
+program: FBCF Scientific Research Grant
+cycle: "20XX (LOI <date>; proposal <date>; award <start> - <end>)"
+cancer: Breast cancer
+years: 1
+# Quote these verbatim from the RFP; at least one priority area is required.
+priority-areas:
+  - "<priority area, verbatim>"
+emphasis-areas:
+  - <emphasis area>
+# RFP: 3-5 keywords, and none may appear in the title.
+keywords: [<kw1>, <kw2>, <kw3>]
+
+institution:
+  name: <institution>
+  department: <department>
+  address: <street, city, FL ZIP>
+  eligibility: Florida-based tax-exempt educational institution
+
+mechanism: { code: FBCF, modular: false, cap: { year: 100000 } }
+# LOI is the two-page ProposalCentral form: abstract capped at 2,000
+# characters with spaces, 3-5 keywords. Full narrative capped at 7 pages.
+limits: { loi: 2, aims: 1, narrative: 7 }
+
+investigators:
+  - name: <PI>
+    degrees: PhD
+    title: Assistant Professor
+    role: Principal Investigator
+    discipline: <discipline>
+    new-investigator: true
+    duties: <what this person does, one clause>
+  - name: <Co-I>
+    degrees: PhD
+    title: Assistant Professor
+    role: Co-Investigator
+    discipline: <discipline>
+    duties: <what this person does>
+
+aims:
+  - title: <aim 1, as a claim>
+    summary: <one sentence; what is done and what it decides>
+  - title: <aim 2>
+    summary: <one sentence>
+  - title: <aim 3>
+    summary: <one sentence>
+
+followon:
+  - { funder: <agency>, mechanism: <mechanism>, date: "<month year>" }

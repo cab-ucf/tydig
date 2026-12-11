@@ -1,0 +1,17 @@
+# Budget inputs; lib/budget.typ computes every total. One 12-month year.
+# FBCF: $100,000 total including at most 20% indirect, so direct costs are
+# capped at $83,333. Patient-care and equipment costs are exempt from the
+# indirect base: mark those `fa: false`. Salaries use the current NIH cap.
+rates:
+  fringe: 0.34
+  fa: 0.20
+  raise: 0
+personnel:
+  - { name: <PI>, salary: 0, months: [0.5], fringe: 0.34 }
+  - { name: <Co-I>, salary: 0, months: [0.5], fringe: 0.34 }
+  - { name: Graduate research assistant (TBN), salary: 0, months: [12], fringe: 0.10 }
+other:
+  - { item: "<materials>", cost: [0] }
+  - { item: "<core service>", cost: [0] }
+  - { item: "Publication and open data hosting", cost: [0] }
+  - { item: "Travel, in state", cost: [0] }
