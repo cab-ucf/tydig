@@ -175,6 +175,8 @@ export const auth = betterAuth({
       providerId: 'sso', discoveryUrl: env.TYDIG_SSO_DISCOVERY, pkce: true,
       clientId: env.TYDIG_SSO_CLIENT_ID, clientSecret: env.TYDIG_SSO_CLIENT_SECRET,
       scopes: ['openid', 'profile', 'email'],
+      // Entra vouches for an address with xms_edov, never email_verified
+      mapProfileToUser: p => ({ emailVerified: p.emailVerified || p.xms_edov === true }),
       redirectURI: `${BASE}/api/auth/oauth2/callback/sso`, // as IdPs know it (index.mjs)
     }] })] : [],
     organization({ sendInvitationEmail: ({ id, email, inviter, organization: o }) =>
